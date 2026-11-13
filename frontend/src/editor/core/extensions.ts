@@ -27,7 +27,7 @@ import {
 } from "./errors";
 
 import {
-  DEFAULT_LIFECYCLE_TRANSITIONS,
+  resolveLifecycleTransitions,
 } from "./lifecycle";
 
 import {
@@ -237,9 +237,13 @@ export function useEditorExtensions(
 
   const visibleLifecycleTransitions =
     computed(() =>
-      (
-        repository.value?.lifecycleTransitions ??
-        DEFAULT_LIFECYCLE_TRANSITIONS
+      resolveLifecycleTransitions(
+        repository.value?.lifecycleTransitions,
+        // An unknown profile is reported through the error event, not
+        // thrown here: it just brings no steps of its own.
+        state.profiles.value.has(state.profile.value ?? DEFAULT_PROFILE_ID)
+          ? activeProfile.value.lifecycleTransitions
+          : [],
       ).filter(
         (transition) =>
           transition.isVisible?.(
