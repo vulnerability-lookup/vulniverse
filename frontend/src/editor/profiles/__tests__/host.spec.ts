@@ -53,6 +53,30 @@ describe("a host profile", () => {
     expect(editor.text()).toContain("Title");
   });
 
+  it("switches a new record to a profile set after the editor started", async () => {
+    const editor = mount(VulniverseEditor, { props: { repository: {} as never } });
+    await flushPromises();
+
+    // Tabs, like the GCVE form it replaces.
+    const tabbed = {
+      ...hostProfile,
+      uiSchema: {
+        type: "Categorization",
+        elements: [{ ...hostProfile.uiSchema, type: "Category", label: "Main" }],
+      },
+    };
+
+    await editor.setProps({ profiles: [tabbed], profile: "host-note-1.0" });
+    await flushPromises();
+
+    expect(editor.emitted("error")).toBeUndefined();
+    expect(editor.text()).toContain("host-note-1.0");
+    expect(editor.text()).toContain("Title");
+    // The form is rebuilt for the new layout: no tabs left from GCVE.
+    expect(editor.text()).not.toContain("GCVE extension");
+    expect(editor.text()).not.toContain("No applicable renderer");
+  });
+
   it("reports a profile whose id clashes with a built-in one", async () => {
     const editor = mount(VulniverseEditor, {
       props: { repository: {} as never, profiles: [{ ...hostProfile, id: "cve-5.2.0" }] },

@@ -389,6 +389,23 @@ export function useEditorController(
     );
   }
 
+  // A host sets `profile` after the editor started (always so for its own
+  // profiles, which only a property can pass): a new, unsaved record
+  // starts over in that profile. A saved one keeps its own.
+  watch(
+    profile,
+    async (current, previous) => {
+      if (
+        current !== previous &&
+        mode.value === "create" &&
+        !state.identifier.value
+      ) {
+        state.clear();
+        await load();
+      }
+    },
+  );
+
   watch(
     state.dirty,
     (dirty) => {
