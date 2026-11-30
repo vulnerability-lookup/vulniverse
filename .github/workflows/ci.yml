@@ -41,6 +41,10 @@ jobs:
       - name: pytest
         run: uv run pytest -q
 
+      # The repository scripts (scripts/tests)
+      - name: pytest (scripts)
+        run: uv run pytest -q ../scripts/tests
+
   frontend:
     name: Frontend (lint, test, build)
     runs-on: ubuntu-latest
