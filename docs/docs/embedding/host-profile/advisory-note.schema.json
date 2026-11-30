@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Advisory note",
+  "description": "An example of a host's own record format: a short internal note about a vulnerability.",
+  "type": "object",
+  "required": ["title", "severity"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "title": "Note ID",
+      "description": "Given by the host when the note is first saved.",
+      "pattern": "^NOTE-[0-9]{4}-[0-9]+$"
+    },
+    "title": {
+      "type": "string",
+      "title": "Title",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "summary": {
+      "type": "string",
+      "title": "Summary"
+    },
+    "severity": {
+      "type": "string",
+      "title": "Severity",
+      "enum": ["low", "medium", "high", "critical"]
+    },
+    "affected": {
+      "type": "array",
+      "title": "Affected products",
+      "items": {
+        "type": "object",
+        "title": "Affected product",
+        "required": ["vendor", "product"],
+        "additionalProperties": false,
+        "properties": {
+          "vendor": { "type": "string", "title": "Vendor", "minLength": 1 },
+          "product": { "type": "string", "title": "Product", "minLength": 1 },
+          "version": { "type": "string", "title": "Affected versions" }
+        }
+      }
+    },
+    "references": {
+      "type": "array",
+      "title": "References",
+      "uniqueItems": true,
+      "items": { "type": "string", "title": "URL", "format": "uri" }
+    }
+  }
+}
