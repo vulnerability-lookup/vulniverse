@@ -166,8 +166,14 @@ between them. When all commits come from one repository, vendor and
 product are filled in from it, as in the panel. The batch belongs to your organisation: your colleagues see
 it too.
 
+![A new batch: three vulnerabilities, one of them fixed by two commits, and a line that isn't a commit](../images/screenshots/batch-form-light.webp#only-light)
+![A new batch: three vulnerabilities, one of them fixed by two commits, and a line that isn't a commit](../images/screenshots/batch-form-dark.webp#only-dark)
+
 The batch page lists each vulnerability with its commits and the title
 Patch2Vuln generated, and updates itself while analyses run.
+
+![A batch: one record created, two ready to review, one dismissed, one still analysing](../images/screenshots/batch-light.webp#only-light)
+![A batch: one record created, two ready to review, one dismissed, one still analysing](../images/screenshots/batch-dark.webp#only-dark)
 
 - **Review** opens the generated record in the editor as a new record.
   Nothing is stored until you save it; then the batch shows
@@ -184,6 +190,9 @@ can be reviewed over several days even though Patch2Vuln deletes them.
 
 **ML suggestions** asks machine-learning models about the record's
 English description. Click **Classify** to get:
+
+![ML suggestions: the suggested severity next to the record's, and ranked ATT&CK techniques](../images/screenshots/ml-suggestions-light.webp#only-light)
+![ML suggestions: the suggested severity next to the record's, and ranked ATT&CK techniques](../images/screenshots/ml-suggestions-dark.webp#only-dark)
 
 - **Severity:** the severity the model suggests (Low, Medium, High or
   Critical) and how confident it is, next to the record's own CVSS
