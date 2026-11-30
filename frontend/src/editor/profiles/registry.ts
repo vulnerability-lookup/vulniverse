@@ -31,6 +31,10 @@ export const EDITOR_PROFILES:
 export interface ProfileRegistry {
   readonly profiles: readonly EditorProfileDefinition[];
 
+  has(
+    profileId: string,
+  ): boolean;
+
   get(
     profileId: string,
   ): EditorProfileDefinition;
@@ -56,6 +60,10 @@ export function createProfileRegistry(
 
   return {
     profiles,
+
+    has(profileId) {
+      return map.has(profileId);
+    },
 
     get(profileId) {
       const profile = map.get(profileId);

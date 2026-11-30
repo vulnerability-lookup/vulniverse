@@ -35,6 +35,11 @@ function isObject(value: unknown): value is Record<string, unknown> {
 }
 
 
+// The host profile files this editor reads; scripts/generate_editor_schemas.py
+// writes the same number (HOST_PROFILE_FORMAT_VERSION) into each.
+export const HOST_PROFILE_FORMAT_VERSION = 1;
+
+
 /** A host's preview as the editor's own previews are used: they read
  * the editor's state, a host's gets it as a `context` prop. */
 function hostPreview(
@@ -70,6 +75,16 @@ export function fromHostProfile(
   // Plain JavaScript hosts get no type checks, so check here.
   if (typeof id !== "string" || !id) {
     throw new Error("A host profile needs an id.");
+  }
+
+  const { formatVersion } = profile;
+
+  if (formatVersion !== undefined && formatVersion !== HOST_PROFILE_FORMAT_VERSION) {
+    throw new Error(
+      `Host profile ${id} is in format ${String(formatVersion)}, but this editor reads `
+      + `format ${HOST_PROFILE_FORMAT_VERSION}: generate it again with this Vulniverse `
+      + "version's scripts/generate_editor_schemas.py.",
+    );
   }
 
   if (typeof label !== "string" || !label) {

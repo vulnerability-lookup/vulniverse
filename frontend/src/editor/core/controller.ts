@@ -103,6 +103,17 @@ export function useEditorController(
     () => Boolean(repository.value?.deleteRecord),
   );
 
+  function unknownProfile(profileId: string): Error {
+    return new Error(
+      `Unknown record profile: ${profileId}. It is neither built in nor one of the host's profiles.`,
+    );
+  }
+
+  function reportLoadError(error: Error): void {
+    state.loadError.value = error;
+    options.onError(error);
+  }
+
   async function load(): Promise<void> {
     const identifier = mode.value === "create"
       ? state.identifier.value
@@ -110,6 +121,11 @@ export function useEditorController(
 
     if (mode.value === "create" && !identifier) {
       state.clear();
+
+      if (!state.profiles.value.has(profile.value)) {
+        reportLoadError(unknownProfile(profile.value));
+        return;
+      }
 
       const empty = createEmptyRecord(state.profiles.value.get(profile.value));
       const initial = options.initialRecord?.value;
@@ -147,6 +163,12 @@ export function useEditorController(
         await repository.value.loadRecord(
           identifier,
         );
+
+      // Not opened in another profile's form, or saved in another format.
+      if (!state.profiles.value.has(loaded.profile)) {
+        reportLoadError(unknownProfile(loaded.profile));
+        return;
+      }
 
       state.replaceRecord(loaded);
 
@@ -382,6 +404,29 @@ export function useEditorController(
       },
     );
   }
+
+  // The host's profiles arrived (or changed) after a load failed, e.g.
+  // on a profile only they define: try again. Not otherwise, so a host
+  // passing a new but equal array doesn't throw away an open record.
+  watch(
+    state.profiles,
+    async (profiles) => {
+      const open = state.profile.value;
+
+      // The host took away the open record's profile: nothing can show
+      // it now. The identifier stays, so a saved record reloads once the
+      // profile is back.
+      if (state.record.value && open && !profiles.has(open)) {
+        state.record.value = null;
+        reportLoadError(unknownProfile(open));
+        return;
+      }
+
+      if (state.loadError.value && !state.record.value) {
+        await load();
+      }
+    },
+  );
 
   // A host sets `profile` after the editor started (always so for its own
   // profiles, which only a property can pass): a new, unsaved record
