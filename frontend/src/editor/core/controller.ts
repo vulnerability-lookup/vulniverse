@@ -24,18 +24,12 @@ import {
   normalizeError,
 } from "./errors";
 
-import { createEmptyRecord, withGenerator } from "./record";
+// The host gets a plain copy, not the editor's reactive record (see plainCopy).
+import { createEmptyRecord, plainCopy, withGenerator } from "./record";
 
 import {
   DEFAULT_PROFILE_ID,
 } from "../profiles";
-
-// The host gets a plain copy, not the editor's reactive record: a Vue
-// proxy breaks structuredClone, postMessage and IndexedDB in the host,
-// and changing it would change the editor's state behind its back.
-function plainCopy(record: EditorDocument): EditorDocument {
-  return JSON.parse(JSON.stringify(record));
-}
 
 interface EditorControllerOptions {
   state: EditorState;

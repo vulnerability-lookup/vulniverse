@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { reactive } from "vue";
 
 import { recordName } from "../download";
+import { recordPage } from "../record-page";
 
 const context = (record: object, identifier: string | null = null) =>
   ({ record, identifier, profile: "cve-5.2.0", isDraft: true }) as Parameters<typeof recordName>[0];
@@ -19,5 +21,16 @@ describe("recordName", () => {
     expect(recordName(context({}, "42"))).toBe("42");
     expect(recordName(context({}))).toBe("record");
     expect(recordName(context({ id: "a/b c" }))).toBe("a_b_c");
+  });
+});
+
+describe("recordPage", () => {
+  it("renders a record that holds Vue proxies, as one edited in the form does", async () => {
+    const affected = reactive([{ vendor: "Acme", product: "Widget" }]);
+    const record = reactive({ id: "OSV-2026-1", summary: "Overflow", affected });
+
+    const page = await recordPage({ record, identifier: null, profile: "osv-1.9.2", isDraft: true }, "osv");
+
+    expect(page).toContain("Overflow");
   });
 });

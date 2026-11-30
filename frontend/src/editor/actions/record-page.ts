@@ -1,7 +1,6 @@
 import {
   createApp,
   nextTick,
-  toRaw,
 } from "vue";
 
 import type {
@@ -15,6 +14,10 @@ import {
 import {
   useEditorState,
 } from "../core/state";
+
+import {
+  plainCopy,
+} from "../core/record";
 
 import {
   getEditorProfile,
@@ -36,7 +39,7 @@ export async function recordPage(context: EditorContext, name: string): Promise<
   const profile = getEditorProfile(context.profile);
   const state = useEditorState();
 
-  state.record.value = structuredClone(toRaw(context.record));
+  state.record.value = plainCopy(context.record);
   state.profile.value = context.profile;
 
   const host = document.createElement("div");

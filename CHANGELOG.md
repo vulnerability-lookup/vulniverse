@@ -42,6 +42,7 @@ incompatibly in a new major version.
 
 - The repository gets a plain copy of the record to validate or save, not the editor's live state. A host that copied it with `structuredClone`, sent it with `postMessage` or stored it in IndexedDB failed with "Proxy object could not be cloned".
 - Setting `profile` after the editor started now opens the new record in that profile; before, it stayed in the profile the editor started with. Records already saved keep their own profile.
+- The HTML and PDF downloads work for a record edited in the form; they failed with "could not be cloned".
 
 ## [1.0.0] - 2026-11-24
 
