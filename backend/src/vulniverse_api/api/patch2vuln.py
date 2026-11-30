@@ -239,7 +239,7 @@ def get_patch2vuln_job(token: str):
         return {"message": str(exc)}, 502
 
     status = state["status"]
-    response = {"jobId": token, **state}
+    response = {**state, "jobId": token}
 
     if status == "completed":
         try:
@@ -285,7 +285,7 @@ def cancel_patch2vuln_job(token: str):
     except RuntimeError as exc:
         return {"message": str(exc)}, 502
 
-    return {"jobId": token, **state}, 200
+    return {**state, "jobId": token}, 200
 
 
 @api_bp.get("/patch2vuln/jobs/<string:token>/events")
