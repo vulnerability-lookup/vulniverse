@@ -271,6 +271,9 @@ export interface Patch2VulnResult {
 export interface Patch2VulnJob {
   jobId: string;
   status: BackgroundJobStatus;
+  // ISO 8601 timestamps from the queue, when supplied by the host.
+  createdAt?: string;
+  finishedAt?: string;
   // false while queued/running: patch2vuln has no worker processing jobs.
   workerAvailable?: boolean;
   result?: Patch2VulnResult;
@@ -308,6 +311,8 @@ export interface BackgroundJobEvent {
   jobId: string;
   // null only with expired, when the server never reached the job's host.
   status: BackgroundJobStatus | null;
+  createdAt?: string;
+  finishedAt?: string;
   workerAvailable?: boolean;
   // The server ended the stream before the job finished; poll instead
   // of reconnecting.

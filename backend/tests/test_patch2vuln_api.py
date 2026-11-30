@@ -359,7 +359,11 @@ def test_events_streams_status_updates(
     monkeypatch.setattr(
         patch2vuln_service,
         "get_job_status",
-        lambda job_id: {"status": "completed"},
+        lambda job_id: {
+            "status": "completed",
+            "createdAt": "2026-11-27T10:00:00Z",
+            "finishedAt": "2026-11-27T10:00:24Z",
+        },
     )
 
     response = client.get(f"/api/v1/patch2vuln/jobs/{token}/events")
@@ -368,6 +372,8 @@ def test_events_streams_status_updates(
     assert response.mimetype == "text/event-stream"
     body = response.get_data(as_text=True)
     assert f'"jobId": "{token}", "status": "completed"' in body
+    assert '"createdAt": "2026-11-27T10:00:00Z"' in body
+    assert '"finishedAt": "2026-11-27T10:00:24Z"' in body
 
 
 # --- [panels.patch2vuln] gating ---------------------------------------------

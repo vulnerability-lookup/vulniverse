@@ -277,6 +277,8 @@ interface Patch2VulnInput {
 interface Patch2VulnJob {
   jobId: string;
   status: "queued" | "running" | "completed" | "failed" | "canceled";
+  createdAt?: string;           // ISO 8601 submission timestamp
+  finishedAt?: string;          // ISO 8601 timestamp when the job ended
   workerAvailable?: boolean;
   result?: {                   // once completed
     record: object;            // the generated CVE record
@@ -290,8 +292,9 @@ interface Patch2VulnJob {
 Without `subscribeJobEvents`, the panel checks the job with
 `getPatch2VulnJob` every 2 seconds while it's open, and every 10 seconds
 in the background. With it, the panel gets live updates instead: call
-`onStatus({ jobId, status, error? })` on every change and `onDisconnect()`
-if the connection drops, and return a function that stops it.
+`onStatus({ jobId, status, createdAt?, finishedAt?, error? })` on every
+change and `onDisconnect()` if the connection drops, and return a function
+that stops it.
 
 ## ML suggestions
 

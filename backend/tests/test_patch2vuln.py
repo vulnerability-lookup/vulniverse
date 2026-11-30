@@ -85,7 +85,15 @@ def test_submit_job_builds_request_and_returns_job_id(
         captured["headers"] = headers
         captured["timeout"] = timeout
 
-        return FakeResponse(202, {"id": "job-123", "status": "queued"})
+        return FakeResponse(
+            202,
+            {
+                "id": "job-123",
+                "status": "queued",
+                "createdAt": "2026-11-27T10:00:00Z",
+                "finishedAt": None,
+            },
+        )
 
     monkeypatch.setattr(patch2vuln.httpx, "post", fake_post)
 
@@ -104,7 +112,11 @@ def test_submit_job_builds_request_and_returns_job_id(
         },
     )
 
-    assert result == {"jobId": "job-123", "status": "queued"}
+    assert result == {
+        "jobId": "job-123",
+        "status": "queued",
+        "createdAt": "2026-11-27T10:00:00Z",
+    }
 
     assert captured["url"] == "https://patch2vuln.example.org/api/v1/jobs"
     assert captured["timeout"] == patch2vuln.REQUEST_TIMEOUT_SECONDS
