@@ -625,9 +625,9 @@ export interface EditorPanel {
  * form: the host validates saved records itself, on its server.
  */
 export interface EditorProfile {
-  // Set by the generator; a file from an incompatible one is refused.
-  // Absent in a profile written by hand.
-  formatVersion?: number;
+  // The profile format it follows: set by the generator, a
+  // profile written by hand. Another one, or none, is refused.
+  formatVersion: number;
   // Must not be a built-in profile's id, e.g. "cve-5.2.0".
   id: string;
   label: string;

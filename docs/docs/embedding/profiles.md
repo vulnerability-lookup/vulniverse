@@ -120,6 +120,10 @@ profile file, and **after every upgrade of the editor**: the file has a
 `formatVersion`, and an editor that reads another format refuses it with
 an error saying so.
 
+A profile you put together without the generator needs
+`formatVersion: 1` as well, the format it follows; without one, the
+editor refuses it.
+
 ## 5. Register it
 
 Load the generated file and pass it to the element, next to its other
@@ -185,7 +189,7 @@ and, where no record can be shown, its error screen:
 
 | Problem | What happens |
 | --- | --- |
-| A profile is malformed, of another `formatVersion`, or reuses a built-in id | `error`; the editor offers only its built-in profiles. |
+| A profile is malformed, has no or another `formatVersion`, or reuses a built-in id | `error`; the editor offers only its built-in profiles. |
 | `profile`, or a record the repository loads, names a profile the editor doesn't know | `error` and the error screen, instead of a form that doesn't fit. |
 | The host removes the profile of the open record | The same; unsaved changes are lost. |
 

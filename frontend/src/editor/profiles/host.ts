@@ -79,7 +79,17 @@ export function fromHostProfile(
 
   const { formatVersion } = profile;
 
-  if (formatVersion !== undefined && formatVersion !== HOST_PROFILE_FORMAT_VERSION) {
+  // Without it, a profile of an older format would be read as the current
+  // one and render wrongly, with no error.
+  if (formatVersion === undefined) {
+    throw new Error(
+      `Host profile ${id} has no formatVersion: generate it with `
+      + "scripts/generate_editor_schemas.py, or set formatVersion: "
+      + `${HOST_PROFILE_FORMAT_VERSION} if you wrote it by hand.`,
+    );
+  }
+
+  if (formatVersion !== HOST_PROFILE_FORMAT_VERSION) {
     throw new Error(
       `Host profile ${id} is in format ${String(formatVersion)}, but this editor reads `
       + `format ${HOST_PROFILE_FORMAT_VERSION}: generate it again with this Vulniverse `

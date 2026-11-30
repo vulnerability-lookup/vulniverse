@@ -6,6 +6,7 @@ import VulniverseEditor from "../../VulniverseEditor.ce.vue";
 import { fromHostProfile } from "../host";
 
 const hostProfile: EditorProfile = {
+  formatVersion: 1,
   id: "host-note-1.0",
   label: "Note",
   schema: {

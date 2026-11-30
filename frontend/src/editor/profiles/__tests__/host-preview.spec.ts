@@ -18,6 +18,7 @@ const NotePreview = defineComponent({
 });
 
 const hostProfile: EditorProfile = {
+  formatVersion: 1,
   id: "host-note-1.0",
   label: "Note",
   schema: { type: "object", properties: { title: { type: "string", title: "Title" } } },

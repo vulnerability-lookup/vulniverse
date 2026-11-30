@@ -30,10 +30,11 @@ describe("a host profile's format version", () => {
     expect(generator).toMatch(new RegExp(`^HOST_PROFILE_FORMAT_VERSION = ${HOST_PROFILE_FORMAT_VERSION}$`, "m"));
   });
 
-  it("may be left out by a profile written by hand", () => {
-    const { formatVersion: _, ...handWritten } = hostProfile;
+  it("is required, also in a profile written by hand", () => {
+    const { formatVersion: _, ...unversioned } = hostProfile;
 
-    expect(fromHostProfile(handWritten).id).toBe("host-note-1.0");
+    expect(() => fromHostProfile(unversioned as EditorProfile))
+      .toThrow(/has no formatVersion: generate it .* or set formatVersion: 1 if you wrote it by hand/);
   });
 
   it("refuses a profile from an incompatible generator, saying what to do", () => {
