@@ -4,7 +4,6 @@
     { "id": "affected", "label": "Affected products", "paths": ["affected"] },
     { "id": "references", "label": "References", "paths": ["references"] }
   ],
-  "hiddenPaths": [],
   "controlOptions": {
     "id": { "readonly": true, "width": "short" },
     "title": { "wrap": true },
