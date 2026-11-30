@@ -194,13 +194,40 @@ const generatedRecord = computed(
 );
 
 
-const isRunning = computed(
-  () =>
-    submitting.value ||
-    job.value?.status === "queued" ||
-    job.value?.status === "running",
+const jobIsActive = computed(
+  () => job.value?.status === "queued" || job.value?.status === "running",
 );
+const isRunning = computed(() => submitting.value || jobIsActive.value);
 
+const createdAt = computed(() => Date.parse(job.value?.createdAt ?? ""));
+const finishedAt = computed(() => Date.parse(job.value?.finishedAt ?? ""));
+const submittedTime = computed(() =>
+  Number.isFinite(createdAt.value)
+    ? new Date(createdAt.value).toLocaleString()
+    : null,
+);
+const showLiveElapsed = computed(() =>
+  submittedTime.value !== null && jobIsActive.value && !Number.isFinite(finishedAt.value),
+);
+const now = ref(Date.now());
+
+watch(showLiveElapsed, (live, _previous, onCleanup) => {
+  if (!live) return;
+
+  now.value = Date.now();
+  const timer = setInterval(() => { now.value = Date.now(); }, 1000);
+  onCleanup(() => clearInterval(timer));
+});
+
+const elapsedTime = computed(() => {
+  const end = showLiveElapsed.value ? now.value : finishedAt.value;
+  if (!Number.isFinite(createdAt.value) || !Number.isFinite(end)) return null;
+
+  const seconds = Math.max(0, Math.floor((end - createdAt.value) / 1000));
+  return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+    .map((part) => String(part).padStart(2, "0"))
+    .join(":");
+});
 
 const fields = computed<readonly { id: string; label: string }[]>(
   () => isOsv.value ? OSV_FIELDS : CVE_FIELDS,
@@ -247,7 +274,11 @@ async function refreshJob(jobId: string): Promise<void> {
       return;
     }
 
-    job.value = result;
+    job.value = {
+      ...result,
+      createdAt: result.createdAt ?? job.value.createdAt,
+      finishedAt: result.finishedAt ?? job.value.finishedAt,
+    };
     error.value = null;
     statusReceived();
 
@@ -312,10 +343,11 @@ function startWatchingJob(jobId: string): void {
         event.status === "failed" ||
         event.status === "canceled"
       ) {
-        // Update status immediately.
         job.value = {
           jobId,
           status: event.status,
+          createdAt: event.createdAt ?? job.value.createdAt,
+          finishedAt: event.finishedAt,
         };
 
         // Close the stream.
@@ -334,6 +366,7 @@ function startWatchingJob(jobId: string): void {
           ...job.value,
           status: event.status,
           workerAvailable: event.workerAvailable,
+          createdAt: event.createdAt ?? job.value.createdAt,
         };
       }
 
@@ -377,7 +410,7 @@ async function pollJob(
       return;
     }
 
-    job.value = result;
+    job.value = { ...result, createdAt: result.createdAt ?? job.value.createdAt };
     error.value = null;
     statusReceived();
 
@@ -398,7 +431,7 @@ async function pollJob(
     if ((err as { status?: number }).status === 404) {
       // The job is gone (expired after 24 h, or deleted): nothing to wait for.
       error.value = "This analysis is no longer available. Start a new one.";
-      job.value = { jobId, status: "failed" };
+      job.value = { jobId, status: "failed", createdAt: job.value.createdAt };
       statusReceived();
       return;
     }
@@ -502,7 +535,7 @@ async function cancel(): Promise<void> {
       void refreshJob(jobId);
     } else if (result.status !== "queued" && result.status !== "running") {
       stopWatchingJob();
-      job.value = { jobId, status: result.status };
+      job.value = { ...job.value, ...result };
     }
     // Still running: keep watching until it reports "canceled".
   } catch (err) {
@@ -600,10 +633,9 @@ onBeforeUnmount(() => {
 
   // Still running: keep an eye on it, so the editor can say when it's done
   // while another panel or section is open.
-  const running = job.value?.status === "queued" || job.value?.status === "running";
   const getJob = repository.value?.getPatch2VulnJob?.bind(repository.value);
 
-  if (running && job.value && getJob) {
+  if (jobIsActive.value && job.value && getJob) {
     watchInBackground(editor, job.value.jobId, getJob);
   }
 });
@@ -885,6 +917,14 @@ onBeforeUnmount(() => {
         <p v-else>
           Status:
           <strong>{{ job.status }}</strong>
+        </p>
+
+        <p
+          v-if="submittedTime"
+          class="small text-secondary"
+        >
+          Submitted <time :datetime="job.createdAt">{{ submittedTime }}</time>
+          <span v-if="elapsedTime"> · Elapsed {{ elapsedTime }}</span>
         </p>
 
         <div

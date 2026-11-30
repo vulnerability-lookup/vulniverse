@@ -220,10 +220,7 @@ def create_patch2vuln_job():
 
     token = _encode_job_token(job["jobId"], str(current_user.id))
 
-    return {
-        "jobId": token,
-        "status": job["status"],
-    }, 202
+    return {**job, "jobId": token}, 202
 
 
 @api_bp.get("/patch2vuln/jobs/<string:token>")
@@ -242,6 +239,7 @@ def get_patch2vuln_job(token: str):
         return {"message": str(exc)}, 502
 
     status = state["status"]
+    response = {**state, "jobId": token}
 
     if status == "completed":
         try:
@@ -253,34 +251,23 @@ def get_patch2vuln_job(token: str):
             # surface it the same way an analysis failure would be, since
             # the frontend only ever distinguishes "failed" from a result.
             return {
-                "jobId": token,
+                **response,
                 "status": "failed",
                 "error": "Patch analysis failed",
             }, 200
 
         return {
-            "jobId": token,
-            "status": "completed",
+            **response,
             "result": result,
         }, 200
 
     if status == "failed":
         return {
-            "jobId": token,
-            "status": "failed",
+            **response,
             "error": "Patch analysis failed",
         }, 200
 
-    return {
-        "jobId": token,
-        "status": status,
-        # Only present for queued/running jobs; false = no worker running.
-        **(
-            {"workerAvailable": state["workerAvailable"]}
-            if "workerAvailable" in state
-            else {}
-        ),
-    }, 200
+    return response, 200
 
 
 @api_bp.delete("/patch2vuln/jobs/<string:token>")
@@ -292,16 +279,13 @@ def cancel_patch2vuln_job(token: str):
         return {"message": "Job not found"}, 404
 
     try:
-        status = cancel_job(job_id)["status"]
+        state = cancel_job(job_id)
     except LookupError:
         return {"message": "Job not found"}, 404
     except RuntimeError as exc:
         return {"message": str(exc)}, 502
 
-    return {
-        "jobId": token,
-        "status": status,
-    }, 200
+    return {**state, "jobId": token}, 200
 
 
 @api_bp.get("/patch2vuln/jobs/<string:token>/events")
