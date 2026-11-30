@@ -1243,19 +1243,14 @@ def resolve_profile(
     return profile
 
 
-def generate(
-    project_root: Path,
+def build_profile(
+    schemas_root: Path,
     profile_id: str,
-    strict: bool,
-) -> None:
-    schemas_root = project_root / "schemas"
-
-    manifest = load_json_object(schemas_root / "manifest.json")
-
-    profile = resolve_profile(
-        manifest,
-        profile_id,
-    )
+    profile: JsonObject,
+) -> tuple[JsonObject, JsonObject, list[JsonObject], list[str]]:
+    """The authoring schema, UI schema and field paths of a profile, and
+    the layout paths missing from its schema. Paths in the profile are
+    relative to schemas_root."""
 
     base_schema_value = profile.get("baseSchema")
 
@@ -1323,7 +1318,51 @@ def generate(
         editor_config=editor_config,
     )
 
-    field_catalog = collect_field_catalog(authoring_schema)
+    field_paths = frontend_path_catalog(collect_field_catalog(authoring_schema))
+
+    return authoring_schema, ui_schema, field_paths, missing_paths
+
+
+def report_missing_paths(
+    missing_paths: list[str],
+    strict: bool,
+) -> None:
+    if not missing_paths:
+        return
+
+    console.warning("Configured layout paths were not present:")
+
+    for path in sorted(set(missing_paths)):
+        console.warning(f"  - {path}")
+
+    if strict:
+        raise GenerationError("Schema generation found missing paths.")
+
+
+def generate(
+    project_root: Path,
+    profile_id: str,
+    strict: bool,
+) -> None:
+    schemas_root = project_root / "schemas"
+
+    manifest = load_json_object(schemas_root / "manifest.json")
+
+    profile = resolve_profile(
+        manifest,
+        profile_id,
+    )
+
+    (
+        authoring_schema,
+        ui_schema,
+        field_paths,
+        missing_paths,
+    ) = build_profile(
+        schemas_root,
+        profile_id,
+        profile,
+    )
 
     frontend_directory = (
         project_root / "frontend" / "src" / "generated" / "schemas" / profile_id
@@ -1341,8 +1380,10 @@ def generate(
 
     write_json(
         frontend_directory / "field-paths.json",
-        frontend_path_catalog(field_catalog),
+        field_paths,
     )
+
+    editor_config = profile["editor"]
 
     augmenter_ids = editor_config.get(
         "augmenters",
@@ -1363,14 +1404,110 @@ def generate(
 
     console.info(f"Generated editor schema for {profile_id}.")
 
-    if missing_paths:
-        console.warning("Configured layout paths were not present:")
+    report_missing_paths(missing_paths, strict)
 
-        for path in sorted(set(missing_paths)):
-            console.warning(f"  - {path}")
 
-        if strict:
-            raise GenerationError("Schema generation found missing paths.")
+# The version of the host profile files this script writes; the editor
+# refuses a file of another version. Raise it when their shape changes.
+HOST_PROFILE_FORMAT_VERSION = 1
+
+HOST_PROFILE_KEYS = {"id", "label", "description", "schema", "layout", "emptyRecord"}
+
+
+def generate_host_profile(
+    project_root: Path,
+    profile_file: Path,
+    out_directory: Path,
+    strict: bool,
+) -> Path:
+    """A host's own profile, from its profile file: the schema and layout
+    it names (relative to the file) turned into one <id>.profile.json for
+    the editor's `profiles` property. Host profiles get only a schema and
+    a layout: overlays, variants and augmenters stay with the built-in
+    profiles."""
+
+    config = load_json_object(profile_file)
+
+    unknown = sorted(set(config) - HOST_PROFILE_KEYS)
+
+    if unknown:
+        raise GenerationError(
+            f"{profile_file}: unknown keys {', '.join(unknown)}; "
+            f"a host profile has {', '.join(sorted(HOST_PROFILE_KEYS))}."
+        )
+
+    profile_id = config.get("id")
+    label = config.get("label")
+    description = config.get("description")
+    schema = config.get("schema")
+    layout = config.get("layout")
+    empty_record = config.get("emptyRecord")
+
+    for name, value in (
+        ("id", profile_id),
+        ("label", label),
+        ("schema", schema),
+        ("layout", layout),
+    ):
+        if not isinstance(value, str) or not value:
+            raise GenerationError(f"{profile_file}: {name} must be a non-empty string.")
+
+    assert isinstance(profile_id, str)
+
+    if description is not None and not isinstance(description, str):
+        raise GenerationError(f"{profile_file}: description must be a string.")
+
+    if not isinstance(empty_record, dict):
+        raise GenerationError(f"{profile_file}: emptyRecord must be an object.")
+
+    # The id names the output file, so keep it to a safe file name.
+    if not all(
+        char.isalnum() or char in "._-" for char in profile_id
+    ) or profile_id.startswith("."):
+        raise GenerationError(
+            f"{profile_file}: id may only use letters, digits, '.', '_' and '-'."
+        )
+
+    builtin = load_json_object(project_root / "schemas" / "manifest.json").get(
+        "profiles", {}
+    )
+
+    if profile_id in builtin:
+        raise GenerationError(
+            f"{profile_file}: {profile_id} is a built-in profile; pick another id."
+        )
+
+    (
+        authoring_schema,
+        ui_schema,
+        field_paths,
+        missing_paths,
+    ) = build_profile(
+        profile_file.parent,
+        profile_id,
+        {"label": label, "baseSchema": schema, "editor": {"layout": layout}},
+    )
+
+    report_missing_paths(missing_paths, strict)
+
+    output = {
+        "formatVersion": HOST_PROFILE_FORMAT_VERSION,
+        "id": profile_id,
+        "label": label,
+        **({"description": description} if description else {}),
+        "schema": authoring_schema,
+        "uiSchema": ui_schema,
+        "fieldPaths": field_paths,
+        "emptyRecord": empty_record,
+    }
+
+    output_path = out_directory / f"{profile_id}.profile.json"
+
+    write_json(output_path, output)
+
+    console.info(f"Generated host profile {profile_id}: {output_path}")
+
+    return output_path
 
 
 def parse_arguments() -> argparse.Namespace:
@@ -1398,6 +1535,23 @@ def parse_arguments() -> argparse.Namespace:
     )
 
     parser.add_argument(
+        "--profile-file",
+        type=Path,
+        default=None,
+        help=(
+            "A host's own profile file (id, label, description, schema, layout, "
+            "emptyRecord); writes <id>.profile.json to --out instead."
+        ),
+    )
+
+    parser.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help=("Directory for --profile-file's output."),
+    )
+
+    parser.add_argument(
         "--strict",
         action="store_true",
         help=("Fail if configured layout paths do not exist in the schema."),
@@ -1410,6 +1564,19 @@ def main() -> int:
     args = parse_arguments()
 
     project_root = args.project_root.expanduser().resolve()
+
+    if args.profile_file or args.out:
+        if not (args.profile_file and args.out) or args.profile:
+            raise GenerationError("--profile-file needs --out, and not --profile.")
+
+        generate_host_profile(
+            project_root,
+            args.profile_file.expanduser().resolve(),
+            args.out.expanduser().resolve(),
+            args.strict,
+        )
+
+        return 0
 
     if args.profile:
         profile_id = args.profile
