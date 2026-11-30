@@ -3,15 +3,13 @@ import type {
   LoadedRecord,
 } from "../contracts";
 
-import {
-  getEditorProfile,
+import type {
+  EditorProfileDefinition,
 } from "../profiles";
 
 export function createEmptyRecord(
-  profileId: string,
+  profile: EditorProfileDefinition,
 ): LoadedRecord {
-  const profile = getEditorProfile(profileId);
-
   return {
     identifier: "",
     profile: profile.id,

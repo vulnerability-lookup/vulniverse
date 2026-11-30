@@ -130,7 +130,7 @@ function pathSuggestionsFor(
   }
 
   return suggestPaths(
-    editor.profile.value ?? DEFAULT_PROFILE_ID,
+    editor.profiles.value.get(editor.profile.value ?? DEFAULT_PROFILE_ID).fieldPaths,
     draftFields.value[index]?.path ?? "",
   );
 }

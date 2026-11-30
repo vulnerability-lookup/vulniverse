@@ -27,28 +27,59 @@ export const EDITOR_PROFILES:
 ];
 
 
-const PROFILE_MAP =
-  new Map(
-    EDITOR_PROFILES.map(
-      (profile) => [
-        profile.id,
-        profile,
-      ],
-    ),
-  );
+/** The profiles one editor can open: the built-in ones, plus any its host adds. */
+export interface ProfileRegistry {
+  readonly profiles: readonly EditorProfileDefinition[];
+
+  get(
+    profileId: string,
+  ): EditorProfileDefinition;
+}
 
 
+export function createProfileRegistry(
+  extra: readonly EditorProfileDefinition[] = [],
+): ProfileRegistry {
+  const map = new Map<string, EditorProfileDefinition>();
+
+  for (const profile of [...EDITOR_PROFILES, ...extra]) {
+    if (map.has(profile.id)) {
+      throw new Error(
+        `Duplicate editor profile: ${profile.id}`,
+      );
+    }
+
+    map.set(profile.id, profile);
+  }
+
+  const profiles = [...map.values()];
+
+  return {
+    profiles,
+
+    get(profileId) {
+      const profile = map.get(profileId);
+
+      if (!profile) {
+        throw new Error(
+          `Unsupported editor profile: ${profileId}`,
+        );
+      }
+
+      return profile;
+    },
+  };
+}
+
+
+export const BUILTIN_PROFILE_REGISTRY =
+  createProfileRegistry();
+
+
+/** A built-in profile. Inside an editor, use its registry
+ * (`state.profiles`), which also knows the host's profiles. */
 export function getEditorProfile(
   profileId: string,
 ): EditorProfileDefinition {
-  const profile =
-    PROFILE_MAP.get(profileId);
-
-  if (!profile) {
-    throw new Error(
-      `Unsupported editor profile: ${profileId}`,
-    );
-  }
-
-  return profile;
+  return BUILTIN_PROFILE_REGISTRY.get(profileId);
 }

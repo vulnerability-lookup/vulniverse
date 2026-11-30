@@ -24,7 +24,6 @@ import {
 
 import {
   DEFAULT_PROFILE_ID,
-  getEditorProfile,
 } from "../profiles";
 
 import {
@@ -38,7 +37,7 @@ import type {
 const editor = useEditorContext();
 
 const activeProfile = computed(() => {
-  return getEditorProfile(
+  return editor.profiles.value.get(
     editor.profile.value ?? DEFAULT_PROFILE_ID,
   );
 });

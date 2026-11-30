@@ -39,7 +39,6 @@ import {
 
 import {
   DEFAULT_PROFILE_ID,
-  getEditorProfile,
 } from "../profiles";
 
 interface EditorExtensionsOptions {
@@ -107,7 +106,7 @@ export function useEditorExtensions(
 
   const activeProfile =
     computed(() =>
-      getEditorProfile(
+      state.profiles.value.get(
         state.profile.value ?? DEFAULT_PROFILE_ID,
       ),
     );

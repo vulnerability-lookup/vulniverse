@@ -28,7 +28,6 @@ import { createEmptyRecord, withGenerator } from "./record";
 
 import {
   DEFAULT_PROFILE_ID,
-  getEditorProfile,
 } from "../profiles";
 
 interface EditorControllerOptions {
@@ -72,7 +71,7 @@ export function useEditorController(
 
   const activeProfile = computed(
     () =>
-      getEditorProfile(
+      state.profiles.value.get(
         state.profile.value ??
           profile.value ??
           DEFAULT_PROFILE_ID,
@@ -111,7 +110,7 @@ export function useEditorController(
     if (mode.value === "create" && !identifier) {
       state.clear();
 
-      const empty = createEmptyRecord(profile.value);
+      const empty = createEmptyRecord(state.profiles.value.get(profile.value));
       const initial = options.initialRecord?.value;
 
       state.replaceRecord(

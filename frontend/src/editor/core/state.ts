@@ -1,7 +1,20 @@
 import {
   computed,
   ref,
+  shallowRef,
 } from "vue";
+
+import type {
+  Ref,
+} from "vue";
+
+import {
+  BUILTIN_PROFILE_REGISTRY,
+} from "../profiles";
+
+import type {
+  ProfileRegistry,
+} from "../profiles";
 
 import {
   diffPaths,
@@ -13,7 +26,12 @@ import type {
   ValidationError,
 } from "../contracts";
 
-export function useEditorState() {
+// `profiles`: the registry this editor looks its profiles up in; the
+// built-in one unless the editor's host adds its own.
+export function useEditorState(
+  profiles: Readonly<Ref<ProfileRegistry>> =
+    shallowRef(BUILTIN_PROFILE_REGISTRY),
+) {
   const record =
     ref<EditorDocument | null>(null);
 
@@ -120,6 +138,7 @@ export function useEditorState() {
   }
 
   return {
+    profiles,
     record,
     originalRecord,
     changedPaths,
