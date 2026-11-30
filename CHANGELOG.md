@@ -38,6 +38,10 @@ incompatibly in a new major version.
 - The backend's `/api/v1/record-quality` endpoint; the panel no longer uses it.
 - The `deprecation` record type, which GCVE-BCP-05 1.9 no longer lists, is no longer suggested and no longer requires relationships.
 
+### Fixed
+
+- The repository gets a plain copy of the record to validate or save, not the editor's live state. A host that copied it with `structuredClone`, sent it with `postMessage` or stored it in IndexedDB failed with "Proxy object could not be cloned".
+
 ## [1.0.0] - 2026-11-24
 
 The first stable release, after 0.1.0-alpha.2.

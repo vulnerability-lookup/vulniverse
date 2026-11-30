@@ -30,6 +30,13 @@ import {
   DEFAULT_PROFILE_ID,
 } from "../profiles";
 
+// The host gets a plain copy, not the editor's reactive record: a Vue
+// proxy breaks structuredClone, postMessage and IndexedDB in the host,
+// and changing it would change the editor's state behind its back.
+function plainCopy(record: EditorDocument): EditorDocument {
+  return JSON.parse(JSON.stringify(record));
+}
+
 interface EditorControllerOptions {
   state: EditorState;
 
@@ -182,7 +189,7 @@ export function useEditorController(
     try {
       const result =
         await repository.value.validateRecord(
-          state.record.value,
+          plainCopy(state.record.value),
           state.profile.value ??
             DEFAULT_PROFILE_ID,
         );
@@ -228,10 +235,11 @@ export function useEditorController(
       state.profile.value ??
       DEFAULT_PROFILE_ID;
 
-    const record =
+    const record = plainCopy(
       !state.identifier.value || state.dirty.value
         ? withGenerator(state.record.value)
-        : state.record.value;
+        : state.record.value,
+    );
 
     try {
       const saved =
