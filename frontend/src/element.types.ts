@@ -10,6 +10,7 @@ import type {
   EditorAction,
   EditorDocument,
   EditorPanel,
+  EditorProfile,
   EditorRepository,
 } from "./editor/contracts";
 
@@ -23,6 +24,7 @@ export type {
   EditorContext,
   EditorDocument,
   EditorPanel,
+  EditorProfile,
   EditorRepository,
   LifecycleTransition,
   LoadedRecord,
@@ -95,6 +97,11 @@ export interface VulniverseEditorElement extends HTMLElement {
   initialRecord?: EditorDocument;
   panels?: EditorPanel[];
   actions?: EditorAction[];
+  /**
+   * Record formats of the host's own, next to the built-in ones; select
+   * one with `profile`. Their ids must not clash with built-in ones.
+   */
+  profiles?: EditorProfile[];
   /** `"auto"` (the default) follows the page, else `"light"` or `"dark"`. */
   theme?: ThemePreference;
 }

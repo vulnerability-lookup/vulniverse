@@ -40,6 +40,7 @@ if (!customElements.get("vulniverse-editor")) {
 export type {
   EditorAction,
   EditorPanel,
+  EditorProfile,
   EditorRepository,
   EditorDocument,
 } from "./editor/contracts";
