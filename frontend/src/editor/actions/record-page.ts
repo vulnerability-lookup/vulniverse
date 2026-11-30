@@ -1,6 +1,7 @@
 import {
   createApp,
   nextTick,
+  shallowRef,
 } from "vue";
 
 import type {
@@ -20,8 +21,8 @@ import {
 } from "../core/record";
 
 import {
-  getEditorProfile,
-} from "../profiles";
+  profilesOf,
+} from "../core/context-profiles";
 
 import GenericPreviewSection from "../sections/GenericPreviewSection.vue";
 
@@ -36,8 +37,9 @@ function escapeHtml(text: string): string {
  * prints well.
  */
 export async function recordPage(context: EditorContext, name: string): Promise<string> {
-  const profile = getEditorProfile(context.profile);
-  const state = useEditorState();
+  const profiles = profilesOf(context);
+  const profile = profiles.get(context.profile);
+  const state = useEditorState(shallowRef(profiles));
 
   state.record.value = plainCopy(context.record);
   state.profile.value = context.profile;

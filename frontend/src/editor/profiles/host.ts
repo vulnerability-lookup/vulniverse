@@ -1,7 +1,21 @@
+import {
+  defineComponent,
+  h,
+  markRaw,
+} from "vue";
+
+import type {
+  Component,
+} from "vue";
+
 import type {
   JsonSchema,
   UISchemaElement,
 } from "@jsonforms/core";
+
+import {
+  useEditorContext,
+} from "../core/context";
 
 import type {
   EditorProfile,
@@ -21,8 +35,32 @@ function isObject(value: unknown): value is Record<string, unknown> {
 }
 
 
+/** A host's preview as the editor's own previews are used: they read
+ * the editor's state, a host's gets it as a `context` prop. */
+function hostPreview(
+  component: Component,
+): Component {
+  return markRaw(defineComponent({
+    name: "HostProfilePreview",
+
+    setup() {
+      const editor = useEditorContext();
+
+      return () => h(component, {
+        context: {
+          identifier: editor.identifier.value,
+          profile: editor.profile.value ?? "",
+          record: editor.record.value ?? {},
+          isDraft: editor.isDraft.value,
+        },
+      });
+    },
+  }));
+}
+
+
 /** A host's profile as the editor uses its own: the common renderers,
- * the generic preview, no rejection and no features (such as CNA
+ * its preview or the generic one, no rejection and no features (such as CNA
  * publication). Throws if the host passed something malformed. */
 export function fromHostProfile(
   profile: EditorProfile,
@@ -50,6 +88,12 @@ export function fromHostProfile(
     throw new Error(`Host profile ${id}: fieldPaths must be an array.`);
   }
 
+  const { preview } = profile;
+
+  if (preview !== undefined && (typeof preview !== "object" && typeof preview !== "function")) {
+    throw new Error(`Host profile ${id}: preview must be a component.`);
+  }
+
   // A JSON snapshot, not structuredClone: props arrive as Vue proxies,
   // which can't be cloned, and a record is JSON anyway.
   const empty = JSON.stringify(emptyRecord);
@@ -63,5 +107,6 @@ export function fromHostProfile(
     fieldPaths: fieldPaths ?? [],
     createEmptyDocument: () => JSON.parse(empty),
     renderers: [...COMMON_RENDERERS],
+    ...(preview ? { previewComponent: hostPreview(preview) } : {}),
   };
 }

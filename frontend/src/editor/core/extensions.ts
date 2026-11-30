@@ -41,6 +41,10 @@ import {
   DEFAULT_PROFILE_ID,
 } from "../profiles";
 
+import {
+  linkProfiles,
+} from "./context-profiles";
+
 interface EditorExtensionsOptions {
   state: EditorState;
 
@@ -112,7 +116,7 @@ export function useEditorExtensions(
     );
 
   const context =
-    computed<EditorContext>(() => ({
+    computed<EditorContext>(() => linkProfiles({
       identifier:
         state.identifier.value,
 
@@ -128,7 +132,7 @@ export function useEditorExtensions(
         state.isDraft.value,
 
       ...(state.record.value ? { startTutorial } : {}),
-    }));
+    }, state.profiles.value));
 
   const visiblePanels =
     computed(() =>

@@ -641,4 +641,10 @@ export interface EditorProfile {
   }[];
   // A new record's content; copied for each new record.
   emptyRecord: EditorDocument;
+  /**
+   * The Preview section and the HTML/PDF download, receiving the same
+   * EditorContext as a single `context` prop, like an EditorPanel.
+   * Without one, the generic preview lists the record's fields.
+   */
+  preview?: Component;
 }
