@@ -40,6 +40,7 @@ if (!customElements.get("vulniverse-editor")) {
 export type {
   EditorAction,
   EditorPanel,
+  EditorProfile,
   EditorRepository,
   EditorDocument,
 } from "./editor/contracts";
@@ -58,6 +59,11 @@ export {
 } from "./editor/actions";
 
 export const version = __VULNIVERSE_VERSION__;
+
+// For a host profile's own preview of records with GCVE entries.
+export {
+  GcveEntriesPreview,
+} from "./editor/sections/preview/gcve";
 
 export {
   cveProgramPanel,

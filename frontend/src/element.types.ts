@@ -10,6 +10,7 @@ import type {
   EditorAction,
   EditorDocument,
   EditorPanel,
+  EditorProfile,
   EditorRepository,
 } from "./editor/contracts";
 
@@ -23,6 +24,7 @@ export type {
   EditorContext,
   EditorDocument,
   EditorPanel,
+  EditorProfile,
   EditorRepository,
   LifecycleTransition,
   LoadedRecord,
@@ -45,6 +47,14 @@ export {
 
 /** The editor's version, e.g. "1.0.0". */
 export declare const version: string;
+
+/**
+ * A record's GCVE-BCP-05 entries (every `x_gcve` list in it), as GCVE
+ * and OSV records preview them; for a host profile's own `preview`:
+ * `h(GcveEntriesPreview, { record: props.context.record })`. Shows
+ * nothing without entries.
+ */
+export declare const GcveEntriesPreview: object;
 
 /** Download the record as JSON, an HTML page or a PDF. */
 export declare const downloadAction: EditorAction;
@@ -95,6 +105,11 @@ export interface VulniverseEditorElement extends HTMLElement {
   initialRecord?: EditorDocument;
   panels?: EditorPanel[];
   actions?: EditorAction[];
+  /**
+   * Record formats of the host's own, next to the built-in ones; select
+   * one with `profile`. Their ids must not clash with built-in ones.
+   */
+  profiles?: EditorProfile[];
   /** `"auto"` (the default) follows the page, else `"light"` or `"dark"`. */
   theme?: ThemePreference;
 }

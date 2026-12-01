@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  computed,
   onMounted,
   provide,
   ref,
@@ -11,6 +12,7 @@ import type {
   EditorAction,
   EditorDocument,
   EditorPanel,
+  EditorProfile,
   EditorRepository,
 } from "./contracts";
 
@@ -66,8 +68,14 @@ import {
 } from "./core/extensions";
 
 import {
+  BUILTIN_PROFILE_REGISTRY,
+  createProfileRegistry,
   DEFAULT_PROFILE_ID,
 } from "./profiles";
+
+import {
+  fromHostProfile,
+} from "./profiles/host";
 
 const props = withDefaults(
   defineProps<{
@@ -79,6 +87,8 @@ const props = withDefaults(
     initialRecord?: EditorDocument;
     actions?: EditorAction[];
     panels?: EditorPanel[];
+    // Record formats of the host's own, next to the built-in ones.
+    profiles?: EditorProfile[];
     // "auto" follows the page's data-bs-theme, else the system setting.
     theme?: ThemePreference;
   }>(),
@@ -87,6 +97,7 @@ const props = withDefaults(
     profile: DEFAULT_PROFILE_ID,
     actions: () => [],
     panels: () => [],
+    profiles: () => [],
     theme: "auto",
   },
 );
@@ -107,7 +118,18 @@ const emit = defineEmits<{
   ];
 }>();
 
-const state = useEditorState();
+// A malformed host profile or a clashing id is reported as an error;
+// the editor then offers only the built-in profiles.
+const profileRegistry = computed(() => {
+  try {
+    return createProfileRegistry(props.profiles.map(fromHostProfile));
+  } catch (error) {
+    emit("error", error instanceof Error ? error : new Error(String(error)));
+    return BUILTIN_PROFILE_REGISTRY;
+  }
+});
+
+const state = useEditorState(profileRegistry);
 
 const repositoryRef =
   toRef(props, "repository");

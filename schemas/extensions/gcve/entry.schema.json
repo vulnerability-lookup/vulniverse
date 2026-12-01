@@ -1,0 +1,19 @@
+{
+  "$comment": "A GCVE-BCP-05 x_gcve entry as the editor's form takes it, for host profiles with gcveExtensions (scripts/generate_editor_schemas.py --profile-file). Deliberately permissive, like the x_gcve entries of overlays/gcve-bcp-05-1.7.json and overlays/osv-1.9.2.json: the strict rules are the GCVE-BCP-05 schema's, which the host checks on its server. The registered extensions are added under each entry's extensions.",
+  "type": "object",
+  "properties": {
+    "vulnId": {
+      "type": "string"
+    },
+    "recordType": {
+      "type": "string"
+    },
+    "relationships": {
+      "type": "array"
+    },
+    "language": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": true
+}

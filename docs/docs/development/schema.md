@@ -79,6 +79,8 @@ The script writes three files per profile under `frontend/src/generated/schemas/
 
 Profiles using the `gcve-extensions` augmenter (GCVE and OSV) also write `frontend/src/generated/gcve/extension-schemas.json`, the bundle of GCVE extension schemas.
 
+With `--profile-file <file> --out <dir>` instead of `--profile`, the script builds an embedding host's own profile, outside `schemas/manifest.json`: it reads the host's profile file and writes one `<id>.profile.json` for the element's `profiles` property. See [Your own record formats](../embedding/profiles.md). `frontend/src/editor/profiles/__tests__/host-example.spec.ts` checks that the example in `docs/docs/embedding/host-profile/` still generates to its committed file; if you change the generator's output, run the script on it again. A change to the shape of that file needs a new `HOST_PROFILE_FORMAT_VERSION`, in the script and in `frontend/src/editor/profiles/host.ts`, so that editors refuse files they can't read.
+
 Layout paths that don't exist in the schema are printed as warnings; with `--strict` they fail the run, which is useful when a new upstream schema version doesn't translate cleanly.
 
 The layout used in the UI can be configured through the `*.layout.json` files in `schemas/editor`.
