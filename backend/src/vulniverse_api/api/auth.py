@@ -88,6 +88,14 @@ def end_session() -> None:
         session.pop(key, None)
 
 
+@api_bp.get("/auth/mode")
+def auth_mode() -> tuple[dict, int]:
+    """[server] mode, "local" or "multiuser", from the configuration alone,
+    without the database: the frontend can tell a local deployment from a
+    multi-user one even when loading the user fails."""
+    return {"mode": current_app.config["VULNIVERSE_MODE"]}, 200
+
+
 @api_bp.get("/auth/registration")
 @multiuser_only
 def registration_mode() -> tuple[dict, int]:

@@ -39,10 +39,18 @@ export const useAuthStore = defineStore("auth", () => {
   // first page load before fetchMe() has resolved.
   const initialized = ref(false);
 
+  // [server] mode as the backend reports it without a user (/auth/mode),
+  // so a local deployment stays one even when loading the user fails.
+  const mode = ref<AuthMode | null>(null);
+
+  // Why the session couldn't be loaded (not a plain "not logged in"):
+  // the app shows it instead of sending the visitor to log in.
+  const loadError = ref<Error | null>(null);
+
   const isAuthenticated = computed(() => currentUser.value !== null);
 
   const isLocalMode = computed(
-    () => currentUser.value?.authMode === "local",
+    () => (currentUser.value?.authMode ?? mode.value) === "local",
   );
 
   // Until it's set up, the backend refuses everything else.
@@ -56,16 +64,32 @@ export const useAuthStore = defineStore("auth", () => {
     ) ?? null,
   );
 
+  async function fetchMode(): Promise<void> {
+    if (mode.value) return;
+
+    try {
+      mode.value = (await apiRequest<{ mode: AuthMode }>("/auth/mode")).mode;
+    } catch {
+      // Then the backend is down altogether; loadError says so.
+    }
+  }
+
   async function fetchMe(): Promise<void> {
+    const modeFetched = fetchMode();
+
     try {
       currentUser.value = await apiRequest<AuthUser>("/auth/me");
+      loadError.value = null;
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         currentUser.value = null;
+        loadError.value = null;
       } else {
+        loadError.value = error instanceof Error ? error : new Error(String(error));
         throw error;
       }
     } finally {
+      await modeFetched;
       initialized.value = true;
     }
   }
@@ -141,6 +165,8 @@ export const useAuthStore = defineStore("auth", () => {
   return {
     currentUser,
     initialized,
+    mode,
+    loadError,
     isAuthenticated,
     isLocalMode,
     currentOrganisation,

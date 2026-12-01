@@ -175,7 +175,17 @@ router.beforeEach(async (to) => {
   const auth = useAuthStore();
 
   if (!auth.initialized) {
-    await auth.fetchMe();
+    try {
+      await auth.fetchMe();
+    } catch {
+      // auth.loadError: App.vue shows it in place of the page.
+    }
+  }
+
+  // Not "logged out": don't send the visitor to the landing or login page
+  // of what may well be a local deployment.
+  if (auth.loadError && !auth.isAuthenticated) {
+    return true;
   }
 
   if (auth.isLocalMode && to.name === "landing") {

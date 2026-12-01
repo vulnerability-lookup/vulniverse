@@ -38,6 +38,10 @@ incompatibly in a new major version.
 - The backend's `/api/v1/record-quality` endpoint; the panel no longer uses it.
 - The `deprecation` record type, which GCVE-BCP-05 1.9 no longer lists, is no longer suggested and no longer requires relationships.
 
+### Fixed
+
+- A local deployment whose backend couldn't load the session, for example with a database that hadn't been migrated, showed the landing page with Log in and Register, as if it were a multi-user one. It now says that the server isn't responding properly, with the error and a Try again button. The frontend learns the mode from the new `GET /api/v1/auth/mode`, which needs no login and no database.
+
 ## [1.0.0] - 2026-11-24
 
 The first stable release, after 0.1.0-alpha.2.
