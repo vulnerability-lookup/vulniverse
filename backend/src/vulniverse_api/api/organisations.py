@@ -277,6 +277,7 @@ def move_records(organisation_id: int) -> ApiResponse:
             VulnerabilityRecord.organisation_id == organisation_id,
             func.lower(VulnerabilityRecord.identifier).in_(target_ids),
         )
+        if identifier is not None
     )
     if clashes:
         return {
