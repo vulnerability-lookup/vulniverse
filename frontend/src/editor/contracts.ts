@@ -644,6 +644,9 @@ export interface EditorProfile {
   }[];
   // A new record's content; copied for each new record.
   emptyRecord: EditorDocument;
+  // Set by the generator for a profile file with gcveExtensions: its
+  // x_gcve entries get the GCVE entries' editor.
+  gcveExtensions?: boolean;
   /**
    * The Preview section and the HTML/PDF download, receiving the same
    * EditorContext as a single `context` prop, like an EditorPanel.

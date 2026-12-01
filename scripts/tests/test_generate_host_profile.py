@@ -118,3 +118,121 @@ def test_strict_refuses_a_layout_path_missing_from_the_schema(tmp_path: Path) ->
         generate_host_profile(PROJECT_ROOT, source, tmp_path / "out", True)
 
     assert not (tmp_path / "out").exists()
+
+
+def gcve_profile(directory: Path, schema: dict[str, Any], **overrides: Any) -> Path:
+    """A profile file with gcveExtensions, its schema `schema`."""
+    path = host_profile(directory, gcveExtensions=True, **overrides)
+    (directory / "note.schema.json").write_text(json.dumps(schema))
+    (directory / "note.layout.json").write_text(
+        json.dumps({"sections": [{"id": "main", "label": "Main", "paths": ["title"]}]})
+    )
+    return path
+
+
+WITH_X_GCVE = {
+    "type": "object",
+    "properties": {
+        "title": {"type": "string"},
+        "meta": {
+            "type": "object",
+            "properties": {"x_gcve": {"type": "array", "title": "GCVE entries"}},
+        },
+    },
+}
+
+
+def controls(node: Any) -> list[dict[str, Any]]:
+    if isinstance(node, dict):
+        found = [node] if node.get("type") == "Control" else []
+        return found + [c for value in node.values() for c in controls(value)]
+    if isinstance(node, list):
+        return [c for value in node for c in controls(value)]
+    return []
+
+
+def test_gcve_extensions_fill_the_x_gcve_placeholder(tmp_path: Path) -> None:
+    output = generate_host_profile(
+        PROJECT_ROOT, gcve_profile(tmp_path, WITH_X_GCVE), tmp_path / "out", True
+    )
+
+    profile = json.loads(output.read_text())
+    x_gcve = profile["schema"]["properties"]["meta"]["properties"]["x_gcve"]
+    entry = x_gcve["items"]["properties"]
+
+    assert profile["gcveExtensions"] is True
+    assert x_gcve["title"] == "GCVE entries"
+    assert {"vulnId", "recordType", "relationships", "language"} <= set(entry)
+    registry = json.loads(
+        (PROJECT_ROOT / "schemas/extensions/gcve/registry.json").read_text()
+    )
+    assert set(entry["extensions"]["properties"]) == set(registry)
+    assert any(
+        field["path"].startswith("meta.x_gcve[].extensions.")
+        for field in profile["fieldPaths"]
+    )
+
+
+def test_gcve_extensions_use_the_gcve_renderer_unless_the_layout_picks_one(
+    tmp_path: Path,
+) -> None:
+    source = gcve_profile(tmp_path, WITH_X_GCVE)
+    layout: dict[str, Any] = {
+        "sections": [{"id": "gcve", "label": "GCVE", "paths": ["meta.x_gcve"]}]
+    }
+
+    def renderer() -> str | None:
+        (tmp_path / "note.layout.json").write_text(json.dumps(layout))
+        output = generate_host_profile(PROJECT_ROOT, source, tmp_path / "out", True)
+        profile = json.loads(output.read_text())
+        [control] = controls(profile["uiSchema"])
+        return control.get("options", {}).get("renderer")
+
+    assert renderer() == "vulniverse-gcve-extension"
+
+    layout["controlOptions"] = {"meta.x_gcve": {"renderer": "something-else"}}
+    assert renderer() == "something-else"
+
+
+@pytest.mark.parametrize(
+    ("schema", "message"),
+    [
+        ({"type": "object", "properties": {"title": {"type": "string"}}}, "no x_gcve"),
+        (
+            {"type": "object", "properties": {"x_gcve": {"type": "object"}}},
+            "x_gcve must be an array",
+        ),
+    ],
+)
+def test_gcve_extensions_need_an_x_gcve_array(
+    tmp_path: Path, schema: dict[str, Any], message: str
+) -> None:
+    with pytest.raises(GenerationError, match=message):
+        generate_host_profile(
+            PROJECT_ROOT, gcve_profile(tmp_path, schema), tmp_path / "out", True
+        )
+
+
+def test_gcve_extensions_must_be_true_or_false(tmp_path: Path) -> None:
+    with pytest.raises(GenerationError, match="gcveExtensions must be true or false"):
+        generate_host_profile(
+            PROJECT_ROOT, host_profile(tmp_path, gcveExtensions="yes"), tmp_path, True
+        )
+
+
+def test_without_gcve_extensions_an_x_gcve_property_stays_as_written(
+    tmp_path: Path,
+) -> None:
+    source = host_profile(tmp_path)
+    (tmp_path / "note.schema.json").write_text(json.dumps(WITH_X_GCVE))
+    (tmp_path / "note.layout.json").write_text(
+        json.dumps({"sections": [{"id": "main", "label": "Main", "paths": ["title"]}]})
+    )
+
+    output = generate_host_profile(PROJECT_ROOT, source, tmp_path / "out", True)
+    profile = json.loads(output.read_text())
+
+    assert "gcveExtensions" not in profile
+    assert (
+        "items" not in profile["schema"]["properties"]["meta"]["properties"]["x_gcve"]
+    )

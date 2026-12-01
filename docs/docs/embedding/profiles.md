@@ -99,6 +99,8 @@ GCVE-specific renderers, which host profiles don't get.
 - `label`, `description` (optional): shown to the user.
 - `schema`, `layout`: the two files, relative to this one.
 - `emptyRecord`: what a new record starts as.
+- `gcveExtensions` (optional): `true` for GCVE entries in your records;
+  see [GCVE entries](#gcve-entries-optional).
 
 ## 4. Generate the profile
 
@@ -170,6 +172,28 @@ const AdvisoryNotePreview = defineComponent({
 editor.profiles = [{ ...advisoryNote, preview: AdvisoryNotePreview }];
 ```
 
+### GCVE entries (optional)
+
+Your format can carry [GCVE-BCP-05](https://gcve.eu/bcp/gcve-bcp-05/)
+entries (`x_gcve`), with the same editor for them as Vulniverse's GCVE and
+OSV records, including the registered BCP-05 extensions. In the schema,
+mark where they go with a placeholder, at any depth:
+
+```json
+"x_gcve": { "type": "array", "title": "GCVE entries" }
+```
+
+Put its path in a section of the layout (e.g. `"meta.x_gcve"`) and set
+`"gcveExtensions": true` in the profile file. The generator then fills in
+the entry (`vulnId`, `recordType`, `relationships`, `language`) and the
+extensions from Vulniverse's copy of BCP-05, and gives the field the GCVE
+entries' editor unless your layout picks another `renderer` for it. As
+with the rest of the schema, regenerating picks up Vulniverse's updates.
+
+The form takes entries as permissively as for GCVE records: the strict
+rules of GCVE-BCP-05 (identifier formats, required fields per record
+type) are for your server to check, with the official GCVE schema.
+
 ## What a host profile gets, and doesn't
 
 - **Panels**: the Templates panel works with any profile (it suggests
@@ -177,10 +201,12 @@ editor.profiles = [{ ...advisoryNote, preview: AdvisoryNotePreview }];
   Record Quality, Patch2Vuln and ML suggestions are for CVE, GCVE and OSV
   records and hide themselves for a host profile.
 - **Renderers**: the editor's common ones (text, numbers, choices, dates,
-  lists, cards, tabs). Vulniverse's CVE-specific renderers, such as the
-  CVSS calculator or the affected-versions editor, aren't available.
-- **Schemas**: one schema and one layout. Vulniverse's own profiles can
-  also use schema overlays, extensions and variants; host profiles can't.
+  lists, cards, tabs), and with `gcveExtensions` the GCVE entries' editor.
+  Vulniverse's CVE-specific renderers, such as the CVSS calculator or the
+  affected-versions editor, aren't available.
+- **Schemas**: one schema and one layout, plus GCVE entries if you ask
+  for them. Vulniverse's own profiles can also use schema overlays and
+  variants; host profiles can't.
 
 ## Errors
 

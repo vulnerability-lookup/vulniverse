@@ -23,6 +23,7 @@ import type {
 
 import {
   COMMON_RENDERERS,
+  GCVE_EXTENSION_RENDERERS,
 } from "../renderers";
 
 import type {
@@ -65,7 +66,8 @@ function hostPreview(
 
 
 /** A host's profile as the editor uses its own: the common renderers,
- * its preview or the generic one, no rejection and no features (such as CNA
+ * its preview or the generic one, the GCVE entries' editor with
+ * gcveExtensions, no rejection and no features (such as CNA
  * publication). Throws if the host passed something malformed. */
 export function fromHostProfile(
   profile: EditorProfile,
@@ -113,7 +115,11 @@ export function fromHostProfile(
     throw new Error(`Host profile ${id}: fieldPaths must be an array.`);
   }
 
-  const { preview } = profile;
+  const { preview, gcveExtensions } = profile;
+
+  if (gcveExtensions !== undefined && typeof gcveExtensions !== "boolean") {
+    throw new Error(`Host profile ${id}: gcveExtensions must be true or false.`);
+  }
 
   if (preview !== undefined && (typeof preview !== "object" && typeof preview !== "function")) {
     throw new Error(`Host profile ${id}: preview must be a component.`);
@@ -131,7 +137,7 @@ export function fromHostProfile(
     uiSchema: uiSchema as unknown as UISchemaElement,
     fieldPaths: fieldPaths ?? [],
     createEmptyDocument: () => JSON.parse(empty),
-    renderers: [...COMMON_RENDERERS],
+    renderers: [...COMMON_RENDERERS, ...(gcveExtensions ? GCVE_EXTENSION_RENDERERS : [])],
     ...(preview ? { previewComponent: hostPreview(preview) } : {}),
   };
 }

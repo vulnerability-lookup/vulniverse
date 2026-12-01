@@ -11,6 +11,7 @@ import {
 } from "./cve";
 
 import {
+  GCVE_EXTENSION_RENDERERS,
   GCVE_RENDERERS,
 } from "./gcve";
 
@@ -22,6 +23,7 @@ import {
 export {
   COMMON_RENDERERS,
   CVE_RENDERERS,
+  GCVE_EXTENSION_RENDERERS,
   GCVE_RENDERERS,
   OSV_RENDERERS,
 };
