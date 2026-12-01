@@ -81,8 +81,9 @@ describe("a host profile with gcveExtensions", () => {
     await editor.findAll("button").find((button) => button.text() === "Save")!.trigger("click");
     await flushPromises();
 
-    const [record] = saved;
-    expect((record?.meta as { x_gcve: unknown[] }).x_gcve).toHaveLength(1);
+    expect(saved).toEqual([
+      expect.objectContaining({ meta: { x_gcve: [expect.any(Object)] } }),
+    ]);
   });
 
   it("leaves the rest of the host's format alone: its own tags get no GCVE tags input", async () => {

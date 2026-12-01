@@ -31,16 +31,18 @@ describe("a host profile", () => {
     expect(profile.fieldPaths).toEqual([]);
   });
 
+  const objects = "needs a schema, a uiSchema and an emptyRecord object";
+
   it.each([
-    { ...hostProfile, id: "" },
-    { ...hostProfile, label: undefined },
-    { ...hostProfile, schema: null },
-    { ...hostProfile, uiSchema: [] },
-    { ...hostProfile, uiSchema: { elements: [] } },
-    { ...hostProfile, emptyRecord: "{}" },
-    { ...hostProfile, fieldPaths: {} },
-  ])("is refused when malformed: %j", (profile) => {
-    expect(() => fromHostProfile(profile as unknown as EditorProfile)).toThrow();
+    [{ ...hostProfile, id: "" }, "needs an id"],
+    [{ ...hostProfile, label: undefined }, "needs a label"],
+    [{ ...hostProfile, schema: null }, objects],
+    [{ ...hostProfile, uiSchema: [] }, objects],
+    [{ ...hostProfile, uiSchema: { elements: [] } }, "the uiSchema needs a type"],
+    [{ ...hostProfile, emptyRecord: "{}" }, objects],
+    [{ ...hostProfile, fieldPaths: {} }, "fieldPaths must be an array"],
+  ])("is refused when malformed: %j", (profile, message) => {
+    expect(() => fromHostProfile(profile as unknown as EditorProfile)).toThrow(message);
   });
 
   it("opens a new record in the editor", async () => {
