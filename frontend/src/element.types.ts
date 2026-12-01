@@ -48,6 +48,14 @@ export {
 /** The editor's version, e.g. "1.0.0". */
 export declare const version: string;
 
+/**
+ * A record's GCVE-BCP-05 entries (every `x_gcve` list in it), as GCVE
+ * and OSV records preview them; for a host profile's own `preview`:
+ * `h(GcveEntriesPreview, { record: props.context.record })`. Shows
+ * nothing without entries.
+ */
+export declare const GcveEntriesPreview: object;
+
 /** Download the record as JSON, an HTML page or a PDF. */
 export declare const downloadAction: EditorAction;
 /** A short guided tour of the editor. */

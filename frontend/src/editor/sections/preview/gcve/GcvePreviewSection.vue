@@ -17,8 +17,8 @@ import {
   useCvePreview,
 } from "../cve/use-cve-preview";
 
-import GcvePreview from
-  "./GcvePreview.vue";
+import GcveEntriesPreview from
+  "./GcveEntriesPreview.vue";
 
 
 const {
@@ -35,6 +35,8 @@ const {
 } = useCvePreview();
 
 
+// Only for the heading's GCVE ID; the entries themselves are shown by
+// GcveEntriesPreview, the same component hosts get.
 const gcveOccurrences =
   computed(() => {
     return findXGcveOccurrences(
@@ -118,10 +120,6 @@ const secondaryIdentifier =
       :source="source"
     />
 
-    <GcvePreview
-      :occurrences="
-        gcveOccurrences
-      "
-    />
+    <GcveEntriesPreview :record="record" />
   </section>
 </template>

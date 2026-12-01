@@ -171,6 +171,9 @@ decides the array contents directly in its own code.
   Vue's runtime, so a host without a build step of its own can write a
   panel component, or a [profile's preview](profiles.md#a-preview-of-your-own-optional),
   against the same Vue the bundle uses.
+- `GcveEntriesPreview` — a record's GCVE-BCP-05 entries as GCVE records
+  show them, for a host profile's own preview; see
+  [GCVE entries](profiles.md#gcve-entries-optional).
 
 Five built-in panels are exported from `src/element.ts` too — none are baked
 into the element itself, so a host has to include each explicitly to get

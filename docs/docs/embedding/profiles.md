@@ -194,6 +194,28 @@ The form takes entries as permissively as for GCVE records: the strict
 rules of GCVE-BCP-05 (identifier formats, required fields per record
 type) are for your server to check, with the official GCVE schema.
 
+Without a preview of your own, the generic preview lists the entries with
+the record's other fields. If you have one, show the entries in it with
+the editor's `GcveEntriesPreview`, as GCVE records do: each entry's ID,
+record type, relationships and extensions.
+
+```js
+import { defineComponent, h, GcveEntriesPreview } from "./vulniverse-editor.js";
+
+const MyPreview = defineComponent({
+  props: { context: Object },
+  setup(props) {
+    return () => h("article", [
+      h("h2", props.context.record.title),
+      h(GcveEntriesPreview, { record: props.context.record }),
+    ]);
+  },
+});
+```
+
+It finds every `x_gcve` list in the record and shows nothing when there
+are none.
+
 ## What a host profile gets, and doesn't
 
 - **Panels**: the Templates panel works with any profile (it suggests
