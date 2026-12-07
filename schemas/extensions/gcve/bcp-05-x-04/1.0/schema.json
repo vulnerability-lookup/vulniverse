@@ -1,0 +1,1240 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GCVE BCP-05-X-04 Security Vulnerability and Advisory Timeline",
+  "description": "Vulniverse JSON Schema derived from GCVE BCP-05-X-04 v1.0. An aggregated, machine-generated timeline snapshot (e.g. a Vulnerability Lookup timeline export); shown, not edited. Unknown members, kinds, roles and bases are allowed, as the extension requires.",
+  "type": "object",
+  "readOnly": true,
+  "required": [
+    "x_timeline"
+  ],
+  "properties": {
+    "x_timeline": {
+      "title": "Security Vulnerability and Advisory Timeline",
+      "type": "object",
+      "required": [
+        "metadata",
+        "data"
+      ],
+      "properties": {
+        "metadata": {
+          "title": "Metadata",
+          "type": "object",
+          "required": [
+            "vulnerability",
+            "count",
+            "kinds"
+          ],
+          "properties": {
+            "vulnerability": {
+              "title": "Vulnerability",
+              "type": "string",
+              "description": "Identifier of the vulnerability or advisory whose timeline was requested."
+            },
+            "count": {
+              "title": "Count",
+              "type": "integer",
+              "minimum": 0,
+              "description": "Number of events in data."
+            },
+            "kinds": {
+              "title": "Kinds",
+              "type": "object",
+              "description": "Counts by event kind.",
+              "required": [
+                "milestone",
+                "sighting",
+                "kev",
+                "other"
+              ],
+              "properties": {
+                "milestone": {
+                  "title": "Milestone",
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Number of milestone events."
+                },
+                "sighting": {
+                  "title": "Sighting",
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Number of sighting events."
+                },
+                "kev": {
+                  "title": "KEV",
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Number of kev events."
+                },
+                "other": {
+                  "title": "Other",
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Number of other events."
+                }
+              },
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "linked_omitted": {
+              "title": "Linked records omitted",
+              "type": "integer",
+              "minimum": 0,
+              "description": "Number of linked records excluded from collection, for example because of a resource budget."
+            }
+          }
+        },
+        "data": {
+          "title": "Events",
+          "type": "array",
+          "description": "Collected dated events, ordered oldest first.",
+          "items": {
+            "title": "Event",
+            "type": "object",
+            "required": [
+              "timestamp",
+              "date_only",
+              "value",
+              "kind",
+              "label",
+              "source",
+              "record",
+              "field"
+            ],
+            "properties": {
+              "timestamp": {
+                "title": "Timestamp",
+                "type": "string",
+                "format": "date-time",
+                "description": "Normalized RFC 3339 UTC date-time, using Z."
+              },
+              "date_only": {
+                "title": "Date only",
+                "type": "boolean",
+                "description": "Whether the original value supplied a calendar date without a time."
+              },
+              "value": {
+                "title": "Source value",
+                "type": "string",
+                "description": "Original source date value, before normalization."
+              },
+              "kind": {
+                "title": "Kind",
+                "type": "string",
+                "description": "Broad event grouping: milestone, sighting, kev or other. Unknown kinds are allowed."
+              },
+              "label": {
+                "title": "Label",
+                "type": "string",
+                "description": "Human-readable event description, such as Published or Vendor fix."
+              },
+              "source": {
+                "title": "Source",
+                "type": "string",
+                "description": "Source feed, publisher, catalog or sighting origin. Need not be a URL."
+              },
+              "record": {
+                "title": "Record",
+                "type": "string",
+                "description": "Identifier of the source record, which can differ from the timeline subject."
+              },
+              "field": {
+                "title": "Field",
+                "type": "string",
+                "description": "Dot-separated path to the date field within the source record (descriptive, not a JSON Pointer)."
+              },
+              "linked_record": {
+                "title": "Linked record",
+                "type": "boolean",
+                "description": "True when the date was collected from a linked record."
+              },
+              "uuid": {
+                "title": "UUID",
+                "type": "string",
+                "description": "Identifier of the underlying sighting or KEV entry."
+              },
+              "content": {
+                "title": "Content",
+                "type": "string",
+                "description": "Source text providing context."
+              },
+              "text": {
+                "title": "Text",
+                "type": "string",
+                "description": "Source timeline entry text, for example a CVE free-text timeline description."
+              },
+              "url": {
+                "title": "URL",
+                "type": "string",
+                "format": "uri",
+                "description": "HTTP or HTTPS reference to the source or supporting information."
+              },
+              "status": {
+                "title": "KEV status",
+                "type": "object",
+                "description": "KEV assertion status, including exploited and status_reason when available."
+              },
+              "metric_role": {
+                "title": "Metric role",
+                "type": "string",
+                "description": "Role for which this event is eligible as calculation evidence: discovery, report, acknowledgement, disclosure, exploit_publication, exploitation, exploitation_report, patch or patch_observed. Unknown roles are allowed."
+              },
+              "metric_basis": {
+                "title": "Metric basis",
+                "type": "string",
+                "description": "Evidence basis, required with a metric role: recorded_event, sighting_report, kev_first_seen or kev_report. Unknown bases are allowed."
+              },
+              "batch_listing": {
+                "title": "Batch listing",
+                "type": "boolean",
+                "description": "Whether the date appears to represent a catalog batch listing or backlog import."
+              },
+              "publication_copy": {
+                "title": "Publication copy",
+                "type": "boolean",
+                "description": "Whether an apparent KEV date appears to copy a vulnerability publication timestamp."
+              },
+              "added_in_revision": {
+                "title": "Added in revision",
+                "type": "boolean",
+                "description": "Whether the date identifies a revision that added the subject vulnerability to an advisory."
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "required": [
+                    "metric_role"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "metric_basis"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "metrics": {
+          "title": "Metrics",
+          "type": "object",
+          "required": [
+            "as_of",
+            "anchors"
+          ],
+          "properties": {
+            "as_of": {
+              "title": "As of",
+              "type": "string",
+              "format": "date-time",
+              "description": "RFC 3339 UTC calculation time."
+            },
+            "anchors": {
+              "title": "Anchors",
+              "type": "object",
+              "description": "Selected evidence events, or null when none is eligible.",
+              "required": [
+                "discovery",
+                "report",
+                "acknowledgement",
+                "disclosure",
+                "exploit_publication",
+                "exploitation",
+                "patch",
+                "origin"
+              ],
+              "properties": {
+                "discovery": {
+                  "title": "Discovery",
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "description": "V: earliest eligible discovery evidence."
+                },
+                "report": {
+                  "title": "Report",
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "description": "R: earliest eligible vendor or coordinator report evidence."
+                },
+                "acknowledgement": {
+                  "title": "Acknowledgement",
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "description": "A: earliest eligible acknowledgement evidence."
+                },
+                "disclosure": {
+                  "title": "Disclosure",
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "description": "D: earliest eligible disclosure evidence."
+                },
+                "exploit_publication": {
+                  "title": "Exploit publication",
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "description": "X: earliest eligible public exploit evidence."
+                },
+                "exploitation": {
+                  "title": "Exploitation",
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "description": "E: earliest eligible exploitation evidence."
+                },
+                "patch": {
+                  "title": "Patch",
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "description": "P: earliest eligible patch evidence."
+                },
+                "origin": {
+                  "title": "Origin",
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "description": "O: earliest of discovery, report and disclosure."
+                }
+              }
+            },
+            "vendor_response_time": {
+              "type": "object",
+              "required": [
+                "available"
+              ],
+              "properties": {
+                "available": {
+                  "title": "Available",
+                  "type": "boolean",
+                  "description": "Whether both endpoints required by the formula are available."
+                },
+                "missing": {
+                  "title": "Missing endpoints",
+                  "type": "array",
+                  "description": "Missing endpoint names, when unavailable.",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "start",
+                      "end"
+                    ]
+                  }
+                },
+                "seconds": {
+                  "title": "Seconds",
+                  "type": "number",
+                  "description": "Nominal signed interval in seconds."
+                },
+                "hours": {
+                  "title": "Hours",
+                  "type": "number",
+                  "description": "seconds / 3600."
+                },
+                "days": {
+                  "title": "Days",
+                  "type": "number",
+                  "description": "seconds / 86400."
+                },
+                "min_seconds": {
+                  "title": "Minimum seconds",
+                  "type": "number",
+                  "description": "Lower bound accounting for endpoint precision."
+                },
+                "max_seconds": {
+                  "title": "Maximum seconds",
+                  "type": "number",
+                  "description": "Upper bound accounting for endpoint precision."
+                },
+                "approximate": {
+                  "title": "Approximate",
+                  "type": "boolean",
+                  "description": "Whether either evidence endpoint is treated as day precision."
+                },
+                "ongoing": {
+                  "title": "Ongoing",
+                  "type": "boolean",
+                  "description": "Whether the calculation clock substitutes for missing patch evidence."
+                },
+                "order_known": {
+                  "title": "Order known",
+                  "type": "boolean",
+                  "description": "Whether endpoint precision establishes their temporal order."
+                },
+                "end_before_start": {
+                  "title": "End before start",
+                  "type": "boolean",
+                  "description": "Whether the end certainly precedes the start, before clamping."
+                },
+                "batch_listing": {
+                  "title": "Batch listing",
+                  "type": "boolean",
+                  "description": "Whether either selected endpoint carries the batch-listing flag."
+                },
+                "discovery_after_disclosure": {
+                  "title": "Discovery after disclosure",
+                  "type": "boolean",
+                  "description": "On total_time_to_patch, whether discovery certainly follows the disclosure day or instant."
+                },
+                "start": {
+                  "title": "Start",
+                  "description": "Complete selected start event.",
+                  "type": "object"
+                },
+                "end": {
+                  "title": "End",
+                  "description": "Complete selected end event, or the calculation-clock object.",
+                  "type": "object"
+                }
+              },
+              "title": "Vendor response time",
+              "description": "A − R: report to acknowledgement."
+            },
+            "time_to_patch": {
+              "type": "object",
+              "required": [
+                "available"
+              ],
+              "properties": {
+                "available": {
+                  "title": "Available",
+                  "type": "boolean",
+                  "description": "Whether both endpoints required by the formula are available."
+                },
+                "missing": {
+                  "title": "Missing endpoints",
+                  "type": "array",
+                  "description": "Missing endpoint names, when unavailable.",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "start",
+                      "end"
+                    ]
+                  }
+                },
+                "seconds": {
+                  "title": "Seconds",
+                  "type": "number",
+                  "description": "Nominal signed interval in seconds."
+                },
+                "hours": {
+                  "title": "Hours",
+                  "type": "number",
+                  "description": "seconds / 3600."
+                },
+                "days": {
+                  "title": "Days",
+                  "type": "number",
+                  "description": "seconds / 86400."
+                },
+                "min_seconds": {
+                  "title": "Minimum seconds",
+                  "type": "number",
+                  "description": "Lower bound accounting for endpoint precision."
+                },
+                "max_seconds": {
+                  "title": "Maximum seconds",
+                  "type": "number",
+                  "description": "Upper bound accounting for endpoint precision."
+                },
+                "approximate": {
+                  "title": "Approximate",
+                  "type": "boolean",
+                  "description": "Whether either evidence endpoint is treated as day precision."
+                },
+                "ongoing": {
+                  "title": "Ongoing",
+                  "type": "boolean",
+                  "description": "Whether the calculation clock substitutes for missing patch evidence."
+                },
+                "order_known": {
+                  "title": "Order known",
+                  "type": "boolean",
+                  "description": "Whether endpoint precision establishes their temporal order."
+                },
+                "end_before_start": {
+                  "title": "End before start",
+                  "type": "boolean",
+                  "description": "Whether the end certainly precedes the start, before clamping."
+                },
+                "batch_listing": {
+                  "title": "Batch listing",
+                  "type": "boolean",
+                  "description": "Whether either selected endpoint carries the batch-listing flag."
+                },
+                "discovery_after_disclosure": {
+                  "title": "Discovery after disclosure",
+                  "type": "boolean",
+                  "description": "On total_time_to_patch, whether discovery certainly follows the disclosure day or instant."
+                },
+                "start": {
+                  "title": "Start",
+                  "description": "Complete selected start event.",
+                  "type": "object"
+                },
+                "end": {
+                  "title": "End",
+                  "description": "Complete selected end event, or the calculation-clock object.",
+                  "type": "object"
+                }
+              },
+              "title": "Time to patch",
+              "description": "P − R: report to patch evidence."
+            },
+            "total_time_to_patch": {
+              "type": "object",
+              "required": [
+                "available"
+              ],
+              "properties": {
+                "available": {
+                  "title": "Available",
+                  "type": "boolean",
+                  "description": "Whether both endpoints required by the formula are available."
+                },
+                "missing": {
+                  "title": "Missing endpoints",
+                  "type": "array",
+                  "description": "Missing endpoint names, when unavailable.",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "start",
+                      "end"
+                    ]
+                  }
+                },
+                "seconds": {
+                  "title": "Seconds",
+                  "type": "number",
+                  "description": "Nominal signed interval in seconds."
+                },
+                "hours": {
+                  "title": "Hours",
+                  "type": "number",
+                  "description": "seconds / 3600."
+                },
+                "days": {
+                  "title": "Days",
+                  "type": "number",
+                  "description": "seconds / 86400."
+                },
+                "min_seconds": {
+                  "title": "Minimum seconds",
+                  "type": "number",
+                  "description": "Lower bound accounting for endpoint precision."
+                },
+                "max_seconds": {
+                  "title": "Maximum seconds",
+                  "type": "number",
+                  "description": "Upper bound accounting for endpoint precision."
+                },
+                "approximate": {
+                  "title": "Approximate",
+                  "type": "boolean",
+                  "description": "Whether either evidence endpoint is treated as day precision."
+                },
+                "ongoing": {
+                  "title": "Ongoing",
+                  "type": "boolean",
+                  "description": "Whether the calculation clock substitutes for missing patch evidence."
+                },
+                "order_known": {
+                  "title": "Order known",
+                  "type": "boolean",
+                  "description": "Whether endpoint precision establishes their temporal order."
+                },
+                "end_before_start": {
+                  "title": "End before start",
+                  "type": "boolean",
+                  "description": "Whether the end certainly precedes the start, before clamping."
+                },
+                "batch_listing": {
+                  "title": "Batch listing",
+                  "type": "boolean",
+                  "description": "Whether either selected endpoint carries the batch-listing flag."
+                },
+                "discovery_after_disclosure": {
+                  "title": "Discovery after disclosure",
+                  "type": "boolean",
+                  "description": "On total_time_to_patch, whether discovery certainly follows the disclosure day or instant."
+                },
+                "start": {
+                  "title": "Start",
+                  "description": "Complete selected start event.",
+                  "type": "object"
+                },
+                "end": {
+                  "title": "End",
+                  "description": "Complete selected end event, or the calculation-clock object.",
+                  "type": "object"
+                }
+              },
+              "title": "Total time to patch",
+              "description": "P − V: discovery to patch evidence."
+            },
+            "disclosure_to_patch": {
+              "type": "object",
+              "required": [
+                "available"
+              ],
+              "properties": {
+                "available": {
+                  "title": "Available",
+                  "type": "boolean",
+                  "description": "Whether both endpoints required by the formula are available."
+                },
+                "missing": {
+                  "title": "Missing endpoints",
+                  "type": "array",
+                  "description": "Missing endpoint names, when unavailable.",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "start",
+                      "end"
+                    ]
+                  }
+                },
+                "seconds": {
+                  "title": "Seconds",
+                  "type": "number",
+                  "description": "Nominal signed interval in seconds."
+                },
+                "hours": {
+                  "title": "Hours",
+                  "type": "number",
+                  "description": "seconds / 3600."
+                },
+                "days": {
+                  "title": "Days",
+                  "type": "number",
+                  "description": "seconds / 86400."
+                },
+                "min_seconds": {
+                  "title": "Minimum seconds",
+                  "type": "number",
+                  "description": "Lower bound accounting for endpoint precision."
+                },
+                "max_seconds": {
+                  "title": "Maximum seconds",
+                  "type": "number",
+                  "description": "Upper bound accounting for endpoint precision."
+                },
+                "approximate": {
+                  "title": "Approximate",
+                  "type": "boolean",
+                  "description": "Whether either evidence endpoint is treated as day precision."
+                },
+                "ongoing": {
+                  "title": "Ongoing",
+                  "type": "boolean",
+                  "description": "Whether the calculation clock substitutes for missing patch evidence."
+                },
+                "order_known": {
+                  "title": "Order known",
+                  "type": "boolean",
+                  "description": "Whether endpoint precision establishes their temporal order."
+                },
+                "end_before_start": {
+                  "title": "End before start",
+                  "type": "boolean",
+                  "description": "Whether the end certainly precedes the start, before clamping."
+                },
+                "batch_listing": {
+                  "title": "Batch listing",
+                  "type": "boolean",
+                  "description": "Whether either selected endpoint carries the batch-listing flag."
+                },
+                "discovery_after_disclosure": {
+                  "title": "Discovery after disclosure",
+                  "type": "boolean",
+                  "description": "On total_time_to_patch, whether discovery certainly follows the disclosure day or instant."
+                },
+                "start": {
+                  "title": "Start",
+                  "description": "Complete selected start event.",
+                  "type": "object"
+                },
+                "end": {
+                  "title": "End",
+                  "description": "Complete selected end event, or the calculation-clock object.",
+                  "type": "object"
+                }
+              },
+              "title": "Disclosure to patch",
+              "description": "P − D: public disclosure to patch evidence."
+            },
+            "time_unpatched": {
+              "type": "object",
+              "required": [
+                "available"
+              ],
+              "properties": {
+                "available": {
+                  "title": "Available",
+                  "type": "boolean",
+                  "description": "Whether both endpoints required by the formula are available."
+                },
+                "missing": {
+                  "title": "Missing endpoints",
+                  "type": "array",
+                  "description": "Missing endpoint names, when unavailable.",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "start",
+                      "end"
+                    ]
+                  }
+                },
+                "seconds": {
+                  "title": "Seconds",
+                  "type": "number",
+                  "description": "Nominal signed interval in seconds."
+                },
+                "hours": {
+                  "title": "Hours",
+                  "type": "number",
+                  "description": "seconds / 3600."
+                },
+                "days": {
+                  "title": "Days",
+                  "type": "number",
+                  "description": "seconds / 86400."
+                },
+                "min_seconds": {
+                  "title": "Minimum seconds",
+                  "type": "number",
+                  "description": "Lower bound accounting for endpoint precision."
+                },
+                "max_seconds": {
+                  "title": "Maximum seconds",
+                  "type": "number",
+                  "description": "Upper bound accounting for endpoint precision."
+                },
+                "approximate": {
+                  "title": "Approximate",
+                  "type": "boolean",
+                  "description": "Whether either evidence endpoint is treated as day precision."
+                },
+                "ongoing": {
+                  "title": "Ongoing",
+                  "type": "boolean",
+                  "description": "Whether the calculation clock substitutes for missing patch evidence."
+                },
+                "order_known": {
+                  "title": "Order known",
+                  "type": "boolean",
+                  "description": "Whether endpoint precision establishes their temporal order."
+                },
+                "end_before_start": {
+                  "title": "End before start",
+                  "type": "boolean",
+                  "description": "Whether the end certainly precedes the start, before clamping."
+                },
+                "batch_listing": {
+                  "title": "Batch listing",
+                  "type": "boolean",
+                  "description": "Whether either selected endpoint carries the batch-listing flag."
+                },
+                "discovery_after_disclosure": {
+                  "title": "Discovery after disclosure",
+                  "type": "boolean",
+                  "description": "On total_time_to_patch, whether discovery certainly follows the disclosure day or instant."
+                },
+                "start": {
+                  "title": "Start",
+                  "description": "Complete selected start event.",
+                  "type": "object"
+                },
+                "end": {
+                  "title": "End",
+                  "description": "Complete selected end event, or the calculation-clock object.",
+                  "type": "object"
+                }
+              },
+              "title": "Time unpatched",
+              "description": "max(0, Q − O): origin to patch evidence, or to as_of while no patch is recorded."
+            },
+            "time_to_exploit": {
+              "type": "object",
+              "required": [
+                "available"
+              ],
+              "properties": {
+                "available": {
+                  "title": "Available",
+                  "type": "boolean",
+                  "description": "Whether both endpoints required by the formula are available."
+                },
+                "missing": {
+                  "title": "Missing endpoints",
+                  "type": "array",
+                  "description": "Missing endpoint names, when unavailable.",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "start",
+                      "end"
+                    ]
+                  }
+                },
+                "seconds": {
+                  "title": "Seconds",
+                  "type": "number",
+                  "description": "Nominal signed interval in seconds."
+                },
+                "hours": {
+                  "title": "Hours",
+                  "type": "number",
+                  "description": "seconds / 3600."
+                },
+                "days": {
+                  "title": "Days",
+                  "type": "number",
+                  "description": "seconds / 86400."
+                },
+                "min_seconds": {
+                  "title": "Minimum seconds",
+                  "type": "number",
+                  "description": "Lower bound accounting for endpoint precision."
+                },
+                "max_seconds": {
+                  "title": "Maximum seconds",
+                  "type": "number",
+                  "description": "Upper bound accounting for endpoint precision."
+                },
+                "approximate": {
+                  "title": "Approximate",
+                  "type": "boolean",
+                  "description": "Whether either evidence endpoint is treated as day precision."
+                },
+                "ongoing": {
+                  "title": "Ongoing",
+                  "type": "boolean",
+                  "description": "Whether the calculation clock substitutes for missing patch evidence."
+                },
+                "order_known": {
+                  "title": "Order known",
+                  "type": "boolean",
+                  "description": "Whether endpoint precision establishes their temporal order."
+                },
+                "end_before_start": {
+                  "title": "End before start",
+                  "type": "boolean",
+                  "description": "Whether the end certainly precedes the start, before clamping."
+                },
+                "batch_listing": {
+                  "title": "Batch listing",
+                  "type": "boolean",
+                  "description": "Whether either selected endpoint carries the batch-listing flag."
+                },
+                "discovery_after_disclosure": {
+                  "title": "Discovery after disclosure",
+                  "type": "boolean",
+                  "description": "On total_time_to_patch, whether discovery certainly follows the disclosure day or instant."
+                },
+                "start": {
+                  "title": "Start",
+                  "description": "Complete selected start event.",
+                  "type": "object"
+                },
+                "end": {
+                  "title": "End",
+                  "description": "Complete selected end event, or the calculation-clock object.",
+                  "type": "object"
+                }
+              },
+              "title": "Time to exploit",
+              "description": "E − O: origin to exploitation evidence."
+            },
+            "disclosure_to_exploit": {
+              "type": "object",
+              "required": [
+                "available"
+              ],
+              "properties": {
+                "available": {
+                  "title": "Available",
+                  "type": "boolean",
+                  "description": "Whether both endpoints required by the formula are available."
+                },
+                "missing": {
+                  "title": "Missing endpoints",
+                  "type": "array",
+                  "description": "Missing endpoint names, when unavailable.",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "start",
+                      "end"
+                    ]
+                  }
+                },
+                "seconds": {
+                  "title": "Seconds",
+                  "type": "number",
+                  "description": "Nominal signed interval in seconds."
+                },
+                "hours": {
+                  "title": "Hours",
+                  "type": "number",
+                  "description": "seconds / 3600."
+                },
+                "days": {
+                  "title": "Days",
+                  "type": "number",
+                  "description": "seconds / 86400."
+                },
+                "min_seconds": {
+                  "title": "Minimum seconds",
+                  "type": "number",
+                  "description": "Lower bound accounting for endpoint precision."
+                },
+                "max_seconds": {
+                  "title": "Maximum seconds",
+                  "type": "number",
+                  "description": "Upper bound accounting for endpoint precision."
+                },
+                "approximate": {
+                  "title": "Approximate",
+                  "type": "boolean",
+                  "description": "Whether either evidence endpoint is treated as day precision."
+                },
+                "ongoing": {
+                  "title": "Ongoing",
+                  "type": "boolean",
+                  "description": "Whether the calculation clock substitutes for missing patch evidence."
+                },
+                "order_known": {
+                  "title": "Order known",
+                  "type": "boolean",
+                  "description": "Whether endpoint precision establishes their temporal order."
+                },
+                "end_before_start": {
+                  "title": "End before start",
+                  "type": "boolean",
+                  "description": "Whether the end certainly precedes the start, before clamping."
+                },
+                "batch_listing": {
+                  "title": "Batch listing",
+                  "type": "boolean",
+                  "description": "Whether either selected endpoint carries the batch-listing flag."
+                },
+                "discovery_after_disclosure": {
+                  "title": "Discovery after disclosure",
+                  "type": "boolean",
+                  "description": "On total_time_to_patch, whether discovery certainly follows the disclosure day or instant."
+                },
+                "start": {
+                  "title": "Start",
+                  "description": "Complete selected start event.",
+                  "type": "object"
+                },
+                "end": {
+                  "title": "End",
+                  "description": "Complete selected end event, or the calculation-clock object.",
+                  "type": "object"
+                }
+              },
+              "title": "Disclosure to exploit",
+              "description": "E − D: disclosure to exploitation evidence."
+            },
+            "exploitation_to_patch": {
+              "type": "object",
+              "required": [
+                "available"
+              ],
+              "properties": {
+                "available": {
+                  "title": "Available",
+                  "type": "boolean",
+                  "description": "Whether both endpoints required by the formula are available."
+                },
+                "missing": {
+                  "title": "Missing endpoints",
+                  "type": "array",
+                  "description": "Missing endpoint names, when unavailable.",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "start",
+                      "end"
+                    ]
+                  }
+                },
+                "seconds": {
+                  "title": "Seconds",
+                  "type": "number",
+                  "description": "Nominal signed interval in seconds."
+                },
+                "hours": {
+                  "title": "Hours",
+                  "type": "number",
+                  "description": "seconds / 3600."
+                },
+                "days": {
+                  "title": "Days",
+                  "type": "number",
+                  "description": "seconds / 86400."
+                },
+                "min_seconds": {
+                  "title": "Minimum seconds",
+                  "type": "number",
+                  "description": "Lower bound accounting for endpoint precision."
+                },
+                "max_seconds": {
+                  "title": "Maximum seconds",
+                  "type": "number",
+                  "description": "Upper bound accounting for endpoint precision."
+                },
+                "approximate": {
+                  "title": "Approximate",
+                  "type": "boolean",
+                  "description": "Whether either evidence endpoint is treated as day precision."
+                },
+                "ongoing": {
+                  "title": "Ongoing",
+                  "type": "boolean",
+                  "description": "Whether the calculation clock substitutes for missing patch evidence."
+                },
+                "order_known": {
+                  "title": "Order known",
+                  "type": "boolean",
+                  "description": "Whether endpoint precision establishes their temporal order."
+                },
+                "end_before_start": {
+                  "title": "End before start",
+                  "type": "boolean",
+                  "description": "Whether the end certainly precedes the start, before clamping."
+                },
+                "batch_listing": {
+                  "title": "Batch listing",
+                  "type": "boolean",
+                  "description": "Whether either selected endpoint carries the batch-listing flag."
+                },
+                "discovery_after_disclosure": {
+                  "title": "Discovery after disclosure",
+                  "type": "boolean",
+                  "description": "On total_time_to_patch, whether discovery certainly follows the disclosure day or instant."
+                },
+                "start": {
+                  "title": "Start",
+                  "description": "Complete selected start event.",
+                  "type": "object"
+                },
+                "end": {
+                  "title": "End",
+                  "description": "Complete selected end event, or the calculation-clock object.",
+                  "type": "object"
+                }
+              },
+              "title": "Exploitation to patch",
+              "description": "Q − E: exploitation evidence to patch evidence, or to as_of."
+            },
+            "disclosure_to_exploit_publication": {
+              "type": "object",
+              "required": [
+                "available"
+              ],
+              "properties": {
+                "available": {
+                  "title": "Available",
+                  "type": "boolean",
+                  "description": "Whether both endpoints required by the formula are available."
+                },
+                "missing": {
+                  "title": "Missing endpoints",
+                  "type": "array",
+                  "description": "Missing endpoint names, when unavailable.",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "start",
+                      "end"
+                    ]
+                  }
+                },
+                "seconds": {
+                  "title": "Seconds",
+                  "type": "number",
+                  "description": "Nominal signed interval in seconds."
+                },
+                "hours": {
+                  "title": "Hours",
+                  "type": "number",
+                  "description": "seconds / 3600."
+                },
+                "days": {
+                  "title": "Days",
+                  "type": "number",
+                  "description": "seconds / 86400."
+                },
+                "min_seconds": {
+                  "title": "Minimum seconds",
+                  "type": "number",
+                  "description": "Lower bound accounting for endpoint precision."
+                },
+                "max_seconds": {
+                  "title": "Maximum seconds",
+                  "type": "number",
+                  "description": "Upper bound accounting for endpoint precision."
+                },
+                "approximate": {
+                  "title": "Approximate",
+                  "type": "boolean",
+                  "description": "Whether either evidence endpoint is treated as day precision."
+                },
+                "ongoing": {
+                  "title": "Ongoing",
+                  "type": "boolean",
+                  "description": "Whether the calculation clock substitutes for missing patch evidence."
+                },
+                "order_known": {
+                  "title": "Order known",
+                  "type": "boolean",
+                  "description": "Whether endpoint precision establishes their temporal order."
+                },
+                "end_before_start": {
+                  "title": "End before start",
+                  "type": "boolean",
+                  "description": "Whether the end certainly precedes the start, before clamping."
+                },
+                "batch_listing": {
+                  "title": "Batch listing",
+                  "type": "boolean",
+                  "description": "Whether either selected endpoint carries the batch-listing flag."
+                },
+                "discovery_after_disclosure": {
+                  "title": "Discovery after disclosure",
+                  "type": "boolean",
+                  "description": "On total_time_to_patch, whether discovery certainly follows the disclosure day or instant."
+                },
+                "start": {
+                  "title": "Start",
+                  "description": "Complete selected start event.",
+                  "type": "object"
+                },
+                "end": {
+                  "title": "End",
+                  "description": "Complete selected end event, or the calculation-clock object.",
+                  "type": "object"
+                }
+              },
+              "title": "Disclosure to exploit publication",
+              "description": "X − D: disclosure to public exploit evidence."
+            },
+            "exploit_publication_to_patch": {
+              "type": "object",
+              "required": [
+                "available"
+              ],
+              "properties": {
+                "available": {
+                  "title": "Available",
+                  "type": "boolean",
+                  "description": "Whether both endpoints required by the formula are available."
+                },
+                "missing": {
+                  "title": "Missing endpoints",
+                  "type": "array",
+                  "description": "Missing endpoint names, when unavailable.",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "start",
+                      "end"
+                    ]
+                  }
+                },
+                "seconds": {
+                  "title": "Seconds",
+                  "type": "number",
+                  "description": "Nominal signed interval in seconds."
+                },
+                "hours": {
+                  "title": "Hours",
+                  "type": "number",
+                  "description": "seconds / 3600."
+                },
+                "days": {
+                  "title": "Days",
+                  "type": "number",
+                  "description": "seconds / 86400."
+                },
+                "min_seconds": {
+                  "title": "Minimum seconds",
+                  "type": "number",
+                  "description": "Lower bound accounting for endpoint precision."
+                },
+                "max_seconds": {
+                  "title": "Maximum seconds",
+                  "type": "number",
+                  "description": "Upper bound accounting for endpoint precision."
+                },
+                "approximate": {
+                  "title": "Approximate",
+                  "type": "boolean",
+                  "description": "Whether either evidence endpoint is treated as day precision."
+                },
+                "ongoing": {
+                  "title": "Ongoing",
+                  "type": "boolean",
+                  "description": "Whether the calculation clock substitutes for missing patch evidence."
+                },
+                "order_known": {
+                  "title": "Order known",
+                  "type": "boolean",
+                  "description": "Whether endpoint precision establishes their temporal order."
+                },
+                "end_before_start": {
+                  "title": "End before start",
+                  "type": "boolean",
+                  "description": "Whether the end certainly precedes the start, before clamping."
+                },
+                "batch_listing": {
+                  "title": "Batch listing",
+                  "type": "boolean",
+                  "description": "Whether either selected endpoint carries the batch-listing flag."
+                },
+                "discovery_after_disclosure": {
+                  "title": "Discovery after disclosure",
+                  "type": "boolean",
+                  "description": "On total_time_to_patch, whether discovery certainly follows the disclosure day or instant."
+                },
+                "start": {
+                  "title": "Start",
+                  "description": "Complete selected start event.",
+                  "type": "object"
+                },
+                "end": {
+                  "title": "End",
+                  "description": "Complete selected end event, or the calculation-clock object.",
+                  "type": "object"
+                }
+              },
+              "title": "Exploit publication to patch",
+              "description": "Q − X: public exploit evidence to patch evidence, or to as_of."
+            }
+          }
+        }
+      }
+    }
+  }
+}

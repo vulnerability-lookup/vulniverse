@@ -342,3 +342,179 @@ def test_gcve_identifier_of_a_standalone_non_advisory_record() -> None:
     assert extract_gcve_identifier(standalone) == "GCVE-0-2026-00002"
     assert extract_gcve_identifier(with_advisory) == "GCVE-0-2026-00001"
     assert extract_gcve_identifier(ambiguous) is None
+
+
+def x04_timeline() -> dict[str, Any]:
+    # The spec's example timeline, with metrics as Vulnerability Lookup exports them.
+    published = {
+        "timestamp": "2026-10-03T09:00:00Z",
+        "date_only": False,
+        "value": "2026-10-03T11:00:00+02:00",
+        "kind": "milestone",
+        "label": "Published",
+        "source": "Example GNA",
+        "record": "GCVE-1-2026-12345",
+        "field": "cveMetadata.datePublished",
+        "metric_role": "disclosure",
+        "metric_basis": "recorded_event",
+    }
+    fix = {
+        "timestamp": "2026-10-05T00:00:00Z",
+        "date_only": True,
+        "value": "2026-10-05",
+        "kind": "other",
+        "label": "Vendor fix",
+        "source": "Example vendor CSAF",
+        "record": "EXAMPLE-SA-2026-001",
+        "field": "vulnerabilities.0.remediations.0.date",
+        "linked_record": True,
+        "metric_role": "patch",
+        "metric_basis": "recorded_event",
+    }
+    return {
+        "metadata": {
+            "vulnerability": "GCVE-1-2026-12345",
+            "count": 2,
+            "kinds": {"milestone": 1, "sighting": 0, "kev": 0, "other": 1},
+            "linked_omitted": 0,
+        },
+        "data": [published, fix],
+        "metrics": {
+            "as_of": "2026-10-06T09:00:00Z",
+            "anchors": {
+                "discovery": None,
+                "report": None,
+                "acknowledgement": None,
+                "disclosure": published,
+                "exploit_publication": None,
+                "exploitation": None,
+                "patch": fix,
+                "origin": published,
+            },
+            "vendor_response_time": {"available": False, "missing": ["start", "end"]},
+            "disclosure_to_patch": {
+                "available": True,
+                "seconds": 140400,
+                "hours": 39,
+                "days": 1.625,
+                "min_seconds": 140400,
+                "max_seconds": 226800,
+                "approximate": True,
+                "ongoing": False,
+                "order_known": True,
+                "end_before_start": False,
+                "start": published,
+                "end": fix,
+            },
+        },
+    }
+
+
+def x05_state(**changes: Any) -> dict[str, Any]:
+    state: dict[str, Any] = {
+        "asOf": "2026-11-30T08:00:00Z",
+        "publication": {
+            "status": "published",
+            "visibility": "public",
+            "maturity": "draft",
+        },
+    }
+    state.update(changes)
+    return state
+
+
+def test_x04_timeline_passes() -> None:
+    record = minimal_gcve_record(
+        extensions={"bcp-05-x-04": {"x_timeline": x04_timeline()}}
+    )
+
+    assert validate_record(record, "gcve-bcp-05-1.7") == []
+
+
+def test_x04_unknown_members_and_kinds_are_accepted() -> None:
+    timeline = x04_timeline()
+    timeline["data"][0].update(kind="advisory", producer_note="kept")
+    timeline["metadata"]["kinds"]["advisory"] = 1
+    record = minimal_gcve_record(extensions={"bcp-05-x-04": {"x_timeline": timeline}})
+
+    assert validate_record(record, "gcve-bcp-05-1.7") == []
+
+
+def test_x04_metric_role_needs_a_basis() -> None:
+    timeline = x04_timeline()
+    del timeline["data"][1]["metric_basis"]
+    record = minimal_gcve_record(extensions={"bcp-05-x-04": {"x_timeline": timeline}})
+
+    assert validate_record(record, "gcve-bcp-05-1.7") != []
+
+
+@pytest.mark.parametrize(
+    "state",
+    [
+        x05_state(),
+        x05_state(
+            publication={"status": "scheduled", "visibility": "private"},
+            nextTransition={
+                "scheduledAt": "2026-12-10T08:00:00Z",
+                "targetVisibility": "public",
+            },
+            embargo={"status": "active", "until": "2026-12-10T08:00:00Z"},
+            handling={"status": "coordinating"},
+        ),
+        x05_state(
+            publication={
+                "status": "published",
+                "visibility": "restricted",
+                "maturity": "final",
+            },
+            nextTransition={
+                "scheduledAt": "2026-12-10T08:00:00Z",
+                "targetVisibility": "public",
+            },
+        ),
+        x05_state(
+            publication={"status": "withdrawn", "visibility": "public"},
+            embargo={"status": "none"},
+        ),
+    ],
+)
+def test_x05_valid_states_pass(state: dict[str, Any]) -> None:
+    record = minimal_gcve_record(extensions={"bcp-05-x-05": {"x_state": state}})
+
+    assert validate_record(record, "gcve-bcp-05-1.7") == []
+
+
+@pytest.mark.parametrize(
+    "state",
+    [
+        # Publication status and visibility outside the allowed matrix.
+        x05_state(publication={"status": "not-published", "visibility": "public"}),
+        x05_state(publication={"status": "published", "visibility": "private"}),
+        # An active embargo with public visibility.
+        x05_state(embargo={"status": "active"}),
+        # No embargo, yet an end time.
+        x05_state(embargo={"status": "none", "until": "2026-12-10T08:00:00Z"}),
+        # A scheduled private snapshot without its plan.
+        x05_state(
+            publication={"status": "scheduled", "visibility": "private"},
+        ),
+        # A plan where none is allowed.
+        x05_state(
+            nextTransition={
+                "scheduledAt": "2026-12-10T08:00:00Z",
+                "targetVisibility": "public",
+            }
+        ),
+        x05_state(
+            publication={"status": "published", "visibility": "restricted"},
+            nextTransition={
+                "scheduledAt": "2026-12-10T08:00:00Z",
+                "targetVisibility": "restricted",
+            },
+        ),
+    ],
+)
+def test_x05_invalid_states_fail(state: dict[str, Any]) -> None:
+    record = minimal_gcve_record(extensions={"bcp-05-x-05": {"x_state": state}})
+
+    assert validate_record(record, "gcve-bcp-05-1.7") != []

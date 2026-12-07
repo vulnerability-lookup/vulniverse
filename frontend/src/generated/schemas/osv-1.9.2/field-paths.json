@@ -398,5 +398,805 @@
     "path": "database_specific.x_gcve[].extensions.bcp-05-x-03.x_timeline.regulatory[].notes",
     "title": "Notes",
     "type": "string"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metadata.vulnerability",
+    "title": "Vulnerability",
+    "type": "string"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metadata.count",
+    "title": "Count",
+    "type": "integer"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metadata.kinds.milestone",
+    "title": "Milestone",
+    "type": "integer"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metadata.kinds.sighting",
+    "title": "Sighting",
+    "type": "integer"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metadata.kinds.kev",
+    "title": "KEV",
+    "type": "integer"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metadata.kinds.other",
+    "title": "Other",
+    "type": "integer"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metadata.linked_omitted",
+    "title": "Linked records omitted",
+    "type": "integer"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.data[].timestamp",
+    "title": "Timestamp",
+    "type": "string"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.data[].date_only",
+    "title": "Date only",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.data[].value",
+    "title": "Source value",
+    "type": "string"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.data[].kind",
+    "title": "Kind",
+    "type": "string"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.data[].label",
+    "title": "Label",
+    "type": "string"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.data[].source",
+    "title": "Source",
+    "type": "string"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.data[].record",
+    "title": "Record",
+    "type": "string"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.data[].field",
+    "title": "Field",
+    "type": "string"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.data[].linked_record",
+    "title": "Linked record",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.data[].uuid",
+    "title": "UUID",
+    "type": "string"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.data[].content",
+    "title": "Content",
+    "type": "string"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.data[].text",
+    "title": "Text",
+    "type": "string"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.data[].url",
+    "title": "URL",
+    "type": "string"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.data[].metric_role",
+    "title": "Metric role",
+    "type": "string"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.data[].metric_basis",
+    "title": "Metric basis",
+    "type": "string"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.data[].batch_listing",
+    "title": "Batch listing",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.data[].publication_copy",
+    "title": "Publication copy",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.data[].added_in_revision",
+    "title": "Added in revision",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.as_of",
+    "title": "As of",
+    "type": "string"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.vendor_response_time.available",
+    "title": "Available",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.vendor_response_time.seconds",
+    "title": "Seconds",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.vendor_response_time.hours",
+    "title": "Hours",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.vendor_response_time.days",
+    "title": "Days",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.vendor_response_time.min_seconds",
+    "title": "Minimum seconds",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.vendor_response_time.max_seconds",
+    "title": "Maximum seconds",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.vendor_response_time.approximate",
+    "title": "Approximate",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.vendor_response_time.ongoing",
+    "title": "Ongoing",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.vendor_response_time.order_known",
+    "title": "Order known",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.vendor_response_time.end_before_start",
+    "title": "End before start",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.vendor_response_time.batch_listing",
+    "title": "Batch listing",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.vendor_response_time.discovery_after_disclosure",
+    "title": "Discovery after disclosure",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.time_to_patch.available",
+    "title": "Available",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.time_to_patch.seconds",
+    "title": "Seconds",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.time_to_patch.hours",
+    "title": "Hours",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.time_to_patch.days",
+    "title": "Days",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.time_to_patch.min_seconds",
+    "title": "Minimum seconds",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.time_to_patch.max_seconds",
+    "title": "Maximum seconds",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.time_to_patch.approximate",
+    "title": "Approximate",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.time_to_patch.ongoing",
+    "title": "Ongoing",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.time_to_patch.order_known",
+    "title": "Order known",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.time_to_patch.end_before_start",
+    "title": "End before start",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.time_to_patch.batch_listing",
+    "title": "Batch listing",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.time_to_patch.discovery_after_disclosure",
+    "title": "Discovery after disclosure",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.total_time_to_patch.available",
+    "title": "Available",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.total_time_to_patch.seconds",
+    "title": "Seconds",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.total_time_to_patch.hours",
+    "title": "Hours",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.total_time_to_patch.days",
+    "title": "Days",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.total_time_to_patch.min_seconds",
+    "title": "Minimum seconds",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.total_time_to_patch.max_seconds",
+    "title": "Maximum seconds",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.total_time_to_patch.approximate",
+    "title": "Approximate",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.total_time_to_patch.ongoing",
+    "title": "Ongoing",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.total_time_to_patch.order_known",
+    "title": "Order known",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.total_time_to_patch.end_before_start",
+    "title": "End before start",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.total_time_to_patch.batch_listing",
+    "title": "Batch listing",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.total_time_to_patch.discovery_after_disclosure",
+    "title": "Discovery after disclosure",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.disclosure_to_patch.available",
+    "title": "Available",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.disclosure_to_patch.seconds",
+    "title": "Seconds",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.disclosure_to_patch.hours",
+    "title": "Hours",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.disclosure_to_patch.days",
+    "title": "Days",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.disclosure_to_patch.min_seconds",
+    "title": "Minimum seconds",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.disclosure_to_patch.max_seconds",
+    "title": "Maximum seconds",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.disclosure_to_patch.approximate",
+    "title": "Approximate",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.disclosure_to_patch.ongoing",
+    "title": "Ongoing",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.disclosure_to_patch.order_known",
+    "title": "Order known",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.disclosure_to_patch.end_before_start",
+    "title": "End before start",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.disclosure_to_patch.batch_listing",
+    "title": "Batch listing",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.disclosure_to_patch.discovery_after_disclosure",
+    "title": "Discovery after disclosure",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.time_unpatched.available",
+    "title": "Available",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.time_unpatched.seconds",
+    "title": "Seconds",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.time_unpatched.hours",
+    "title": "Hours",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.time_unpatched.days",
+    "title": "Days",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.time_unpatched.min_seconds",
+    "title": "Minimum seconds",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.time_unpatched.max_seconds",
+    "title": "Maximum seconds",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.time_unpatched.approximate",
+    "title": "Approximate",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.time_unpatched.ongoing",
+    "title": "Ongoing",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.time_unpatched.order_known",
+    "title": "Order known",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.time_unpatched.end_before_start",
+    "title": "End before start",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.time_unpatched.batch_listing",
+    "title": "Batch listing",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.time_unpatched.discovery_after_disclosure",
+    "title": "Discovery after disclosure",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.time_to_exploit.available",
+    "title": "Available",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.time_to_exploit.seconds",
+    "title": "Seconds",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.time_to_exploit.hours",
+    "title": "Hours",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.time_to_exploit.days",
+    "title": "Days",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.time_to_exploit.min_seconds",
+    "title": "Minimum seconds",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.time_to_exploit.max_seconds",
+    "title": "Maximum seconds",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.time_to_exploit.approximate",
+    "title": "Approximate",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.time_to_exploit.ongoing",
+    "title": "Ongoing",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.time_to_exploit.order_known",
+    "title": "Order known",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.time_to_exploit.end_before_start",
+    "title": "End before start",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.time_to_exploit.batch_listing",
+    "title": "Batch listing",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.time_to_exploit.discovery_after_disclosure",
+    "title": "Discovery after disclosure",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.disclosure_to_exploit.available",
+    "title": "Available",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.disclosure_to_exploit.seconds",
+    "title": "Seconds",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.disclosure_to_exploit.hours",
+    "title": "Hours",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.disclosure_to_exploit.days",
+    "title": "Days",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.disclosure_to_exploit.min_seconds",
+    "title": "Minimum seconds",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.disclosure_to_exploit.max_seconds",
+    "title": "Maximum seconds",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.disclosure_to_exploit.approximate",
+    "title": "Approximate",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.disclosure_to_exploit.ongoing",
+    "title": "Ongoing",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.disclosure_to_exploit.order_known",
+    "title": "Order known",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.disclosure_to_exploit.end_before_start",
+    "title": "End before start",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.disclosure_to_exploit.batch_listing",
+    "title": "Batch listing",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.disclosure_to_exploit.discovery_after_disclosure",
+    "title": "Discovery after disclosure",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.exploitation_to_patch.available",
+    "title": "Available",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.exploitation_to_patch.seconds",
+    "title": "Seconds",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.exploitation_to_patch.hours",
+    "title": "Hours",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.exploitation_to_patch.days",
+    "title": "Days",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.exploitation_to_patch.min_seconds",
+    "title": "Minimum seconds",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.exploitation_to_patch.max_seconds",
+    "title": "Maximum seconds",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.exploitation_to_patch.approximate",
+    "title": "Approximate",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.exploitation_to_patch.ongoing",
+    "title": "Ongoing",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.exploitation_to_patch.order_known",
+    "title": "Order known",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.exploitation_to_patch.end_before_start",
+    "title": "End before start",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.exploitation_to_patch.batch_listing",
+    "title": "Batch listing",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.exploitation_to_patch.discovery_after_disclosure",
+    "title": "Discovery after disclosure",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.disclosure_to_exploit_publication.available",
+    "title": "Available",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.disclosure_to_exploit_publication.seconds",
+    "title": "Seconds",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.disclosure_to_exploit_publication.hours",
+    "title": "Hours",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.disclosure_to_exploit_publication.days",
+    "title": "Days",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.disclosure_to_exploit_publication.min_seconds",
+    "title": "Minimum seconds",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.disclosure_to_exploit_publication.max_seconds",
+    "title": "Maximum seconds",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.disclosure_to_exploit_publication.approximate",
+    "title": "Approximate",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.disclosure_to_exploit_publication.ongoing",
+    "title": "Ongoing",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.disclosure_to_exploit_publication.order_known",
+    "title": "Order known",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.disclosure_to_exploit_publication.end_before_start",
+    "title": "End before start",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.disclosure_to_exploit_publication.batch_listing",
+    "title": "Batch listing",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.disclosure_to_exploit_publication.discovery_after_disclosure",
+    "title": "Discovery after disclosure",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.exploit_publication_to_patch.available",
+    "title": "Available",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.exploit_publication_to_patch.seconds",
+    "title": "Seconds",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.exploit_publication_to_patch.hours",
+    "title": "Hours",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.exploit_publication_to_patch.days",
+    "title": "Days",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.exploit_publication_to_patch.min_seconds",
+    "title": "Minimum seconds",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.exploit_publication_to_patch.max_seconds",
+    "title": "Maximum seconds",
+    "type": "number"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.exploit_publication_to_patch.approximate",
+    "title": "Approximate",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.exploit_publication_to_patch.ongoing",
+    "title": "Ongoing",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.exploit_publication_to_patch.order_known",
+    "title": "Order known",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.exploit_publication_to_patch.end_before_start",
+    "title": "End before start",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.exploit_publication_to_patch.batch_listing",
+    "title": "Batch listing",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-04.x_timeline.metrics.exploit_publication_to_patch.discovery_after_disclosure",
+    "title": "Discovery after disclosure",
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-05.x_state.asOf",
+    "title": "As of",
+    "type": "string"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-05.x_state.publication.status",
+    "title": "Status",
+    "type": "string"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-05.x_state.publication.visibility",
+    "title": "Visibility",
+    "type": "string"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-05.x_state.publication.maturity",
+    "title": "Maturity",
+    "type": "string"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-05.x_state.publication.description",
+    "title": "Description",
+    "type": "string"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-05.x_state.handling.status",
+    "title": "Status",
+    "type": "string"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-05.x_state.handling.description",
+    "title": "Description",
+    "type": "string"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-05.x_state.embargo.status",
+    "title": "Status",
+    "type": "string"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-05.x_state.embargo.until",
+    "title": "Until",
+    "type": "string"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-05.x_state.embargo.description",
+    "title": "Description",
+    "type": "string"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-05.x_state.nextTransition.scheduledAt",
+    "title": "Scheduled at",
+    "type": "string"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-05.x_state.nextTransition.targetVisibility",
+    "title": "Target visibility",
+    "type": "string"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-05.x_state.nextTransition.description",
+    "title": "Description",
+    "type": "string"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-05.x_state.description",
+    "title": "Description",
+    "type": "string"
   }
 ]

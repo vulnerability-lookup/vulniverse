@@ -8,6 +8,10 @@ incompatibly in a new major version.
 
 ## [Unreleased]
 
+### Added
+
+- GCVE extensions BCP-05-X-04 (security vulnerability and advisory timeline, draft 1.0) and BCP-05-X-05 (vulnerability handling and advisory publication state, draft 0.2). X-04 is machine-generated, so the editor shows it read-only and doesn't offer it under "Add extension"; it can still be removed. X-05 is edited like the other extensions, and validation checks its rules: publication status against visibility, no active embargo with public visibility, and when a planned release (`nextTransition`) is required or allowed.
+
 ## [1.1.0] - 2026-12-07
 
 ### Upgrading from 1.0.0

@@ -31,6 +31,7 @@ import {
 import type {
   ControlElement,
   JsonSchema,
+  JsonSchema7,
   UISchemaElement
 } from "@jsonforms/core";
 
@@ -91,8 +92,17 @@ function availableExtensions(
   const current = extensionsOf(index);
 
   return registeredExtensionIds.value.filter(
-    (id) => !Object.prototype.hasOwnProperty.call(current, id),
+    (id) => !Object.prototype.hasOwnProperty.call(current, id)
+      && !isReadOnlyExtension(id),
   );
+}
+
+// A readOnly extension (machine-generated, e.g. bcp-05-x-04) is shown
+// when a record carries it but never added or edited by hand.
+function isReadOnlyExtension(
+  extensionId: string,
+): boolean {
+  return (extensionSchema(extensionId) as JsonSchema7 | undefined)?.readOnly === true;
 }
 
 const selectedExtension = ref<Record<number, string>>({});
@@ -808,6 +818,11 @@ const changeClass = useChangeClass();
             >
               <span class="fw-semibold">
                 {{ extensionId.toUpperCase() }}
+
+                <span
+                  v-if="isReadOnlyExtension(extensionId)"
+                  class="badge text-bg-secondary ms-1"
+                >Display only</span>
               </span>
 
               <div class="d-flex gap-1">
@@ -849,7 +864,7 @@ const changeClass = useChangeClass();
                     extensionId
                   )
                 "
-                :enabled="control.enabled"
+                :enabled="control.enabled && !isReadOnlyExtension(extensionId)"
                 :renderers="control.renderers"
                 :cells="control.cells"
               />
