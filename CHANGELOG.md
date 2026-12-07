@@ -8,6 +8,8 @@ incompatibly in a new major version.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-07
+
 ### Upgrading from 1.0.0
 
 - **Servers:** back up the database and run the migrations (`flask --app vulniverse_api db upgrade`) for the Patch2Vuln batches.
@@ -168,7 +170,8 @@ that returns the record it was given; use 0.1.0-alpha.4.
 
 ## [0.1.0-alpha.1]
 
-[Unreleased]: https://github.com/vulnerability-lookup/vulniverse/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/vulnerability-lookup/vulniverse/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/vulnerability-lookup/vulniverse/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/vulnerability-lookup/vulniverse/compare/v0.1.0-alpha.2...v1.0.0
 [0.1.0-alpha.4]: https://github.com/vulnerability-lookup/vulniverse/compare/v0.1.0-alpha.2...v0.1.0-alpha.4
 [0.1.0-alpha.2]: https://github.com/vulnerability-lookup/vulniverse/compare/v0.1.0-alpha.1...v0.1.0-alpha.2

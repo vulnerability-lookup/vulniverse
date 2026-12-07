@@ -1,6 +1,6 @@
 {
   "name": "@nmd03/vulniverse",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Embeddable Vulniverse vulnerability record editor",
   "keywords": [
     "vulnerability",
