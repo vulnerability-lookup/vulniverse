@@ -5,3 +5,7 @@ export {
 export {
   vulnerabilityLookupPanel,
 } from "./vulnerability-lookup";
+
+export {
+  cveProgramBrowserPanel,
+} from "./cve-program-browser";

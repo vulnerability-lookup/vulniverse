@@ -287,6 +287,7 @@ import {
   patch2vulnPanel,       // needs submitPatch2VulnJob, getPatch2VulnJob
   vulnerabilityLookupPanel, // needs getCnaPublication and the publish methods
   cveProgramPanel,       // same, for the CVE Program
+  cveProgramBrowserPanel, // the CVE Program without a backend: users sign in in the panel
 } from "./vulniverse-editor.js";
 
 editor.actions = [downloadAction, tutorialAction];

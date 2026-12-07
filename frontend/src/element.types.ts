@@ -73,6 +73,11 @@ export declare const mlGatewayPanel: EditorPanel;
 export declare const vulnerabilityLookupPanel: EditorPanel;
 /** Publish to the CVE Program; needs the CNA methods. */
 export declare const cveProgramPanel: EditorPanel;
+/**
+ * Publish to the CVE Program straight from the browser, with the user's
+ * own CVE Services credentials; needs no repository method or backend.
+ */
+export declare const cveProgramBrowserPanel: EditorPanel;
 
 /*
  * The editor's own copy of Vue's runtime, for writing panels without a

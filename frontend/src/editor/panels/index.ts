@@ -12,6 +12,7 @@ import {
 
 import {
   cveProgramPanel,
+  cveProgramBrowserPanel,
   vulnerabilityLookupPanel,
 } from "./publication";
 
@@ -53,6 +54,7 @@ export {
 
 export {
   cveProgramPanel,
+  cveProgramBrowserPanel,
   vulnerabilityLookupPanel,
 };
 

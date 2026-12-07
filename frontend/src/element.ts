@@ -67,6 +67,7 @@ export {
 
 export {
   cveProgramPanel,
+  cveProgramBrowserPanel,
   mlGatewayPanel,
   patch2vulnPanel,
   recordQualityPanel,

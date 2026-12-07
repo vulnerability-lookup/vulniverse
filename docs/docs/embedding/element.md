@@ -175,7 +175,7 @@ decides the array contents directly in its own code.
   show them, for a host profile's own preview; see
   [GCVE entries](profiles.md#gcve-entries-optional).
 
-Five built-in panels are exported from `src/element.ts` too — none are baked
+Seven built-in panels are exported from `src/element.ts` too — none are baked
 into the element itself, so a host has to include each explicitly to get
 its UI, but can then reuse it instead of authoring an equivalent from
 scratch:
@@ -185,11 +185,21 @@ scratch:
 | `templatesPanel` | `listTemplates` + CRUD |
 | `cveProgramPanel` | `getCnaPublication` + the publish actions |
 | `vulnerabilityLookupPanel` | `getCnaPublication` + the publish actions |
+| `cveProgramBrowserPanel` | none, it calls CVE Services from the browser (see below) |
 | `recordQualityPanel` | none, it scores in the browser |
 | `patch2vulnPanel` | `submitPatch2VulnJob` + `getPatch2VulnJob` |
 | `mlGatewayPanel` | `classifySeverity` + `classifyAttackTechniques` |
 
-A seventh built-in, `recordStatsPanel`, exists internally
+`cveProgramBrowserPanel` publishes to the CVE Program without a backend: each
+user signs in in the panel with their own CVE Services account (CNA short
+name, user, API key), and the browser calls CVE Services directly. The
+key is kept in `sessionStorage` until the tab closes, so any script on
+your page can read it: only offer the panel on pages whose scripts you
+trust. The CVE ID is the record's `cveMetadata.cveId`; nothing else is
+stored. It signs in to the test environment unless the user picks
+production. Offer it or `cveProgramPanel`, not both.
+
+An eighth built-in, `recordStatsPanel`, exists internally
 (`frontend/src/editor/panels/record-stats/`) but is deliberately **not**
 exported — it's a purely local computation over the already-loaded record
 with no repository dependency, and isn't currently offered as a reusable
