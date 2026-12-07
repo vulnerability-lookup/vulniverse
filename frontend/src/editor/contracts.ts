@@ -617,3 +617,40 @@ export interface EditorPanel {
   component: Component;
   isVisible?(context: EditorContext): boolean;
 }
+
+/**
+ * A record format the host adds to the built-in ones, via
+ * VulniverseEditor's `profiles` prop. The schemas come from
+ * scripts/generate_editor_schemas.py. The editor only renders the
+ * form: the host validates saved records itself, on its server.
+ */
+export interface EditorProfile {
+  // The profile format it follows: set by the generator, a
+  // profile written by hand. Another one, or none, is refused.
+  formatVersion: number;
+  // Must not be a built-in profile's id, e.g. "cve-5.2.0".
+  id: string;
+  label: string;
+  description?: string;
+  // The generated authoring schema (a JSON Schema).
+  schema: object;
+  // The generated UI schema (the form layout).
+  uiSchema: object;
+  // The generated field paths, for the Templates panel's suggestions.
+  fieldPaths?: {
+    path: string;
+    title: string | null;
+    type: string;
+  }[];
+  // A new record's content; copied for each new record.
+  emptyRecord: EditorDocument;
+  // Set by the generator for a profile file with gcveExtensions: its
+  // x_gcve entries get the GCVE entries' editor.
+  gcveExtensions?: boolean;
+  /**
+   * The Preview section and the HTML/PDF download, receiving the same
+   * EditorContext as a single `context` prop, like an EditorPanel.
+   * Without one, the generic preview lists the record's fields.
+   */
+  preview?: Component;
+}

@@ -28,6 +28,7 @@ nav = [
     { "Embedding" = [
         { "The vulniverse-editor element" = "embedding/element.md" },
         { "The repository" = "embedding/repository.md" },
+        { "Your own record formats" = "embedding/profiles.md" },
         { "Vulnerability-Lookup" = "embedding/vl.md" },
     ]},
 

@@ -187,3 +187,41 @@ describe("create mode with an initial record", () => {
     expect(state.identifier.value).toBeFalsy();
   });
 });
+
+describe("the record a host's repository gets", () => {
+  it("is a plain copy it can clone, not the editor's reactive record", async () => {
+    const state = useEditorState();
+    const received: EditorDocument[] = [];
+    const keep = async (record: EditorDocument) => {
+      received.push(structuredClone(record));
+      return saved;
+    };
+    const controller = useEditorController({
+      state,
+      repository: ref({
+        loadRecord: async () => saved,
+        validateRecord: async (record: EditorDocument) => {
+          received.push(structuredClone(record));
+          return { valid: true, profile: "gcve-bcp-05-1.7", errors: [] };
+        },
+        createRecord: keep,
+      } as unknown as EditorRepository),
+      mode: ref("create"),
+      recordId: ref(undefined),
+      profile: ref("gcve-bcp-05-1.7"),
+      onReady: () => {},
+      onLoaded: () => {},
+      onDeleted: () => {},
+      onError: (error) => { throw error; },
+      onDirtyChange: () => {},
+    });
+    await controller.load();
+    state.record.value = { title: "New", nested: { list: [1] } };
+
+    await controller.validate();
+    await controller.save();
+
+    expect(received).toHaveLength(2);
+    expect(received[1]).toMatchObject({ title: "New", nested: { list: [1] } });
+  });
+});

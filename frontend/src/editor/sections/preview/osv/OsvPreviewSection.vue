@@ -12,15 +12,12 @@ import {
   safeUrl,
 } from "../common/utils";
 
-import {
-  findXGcveOccurrences,
-} from "../../../gcve";
-
 import MetadataPreview from
   "../cve/MetadataPreview.vue";
 
-import GcvePreview from
-  "../gcve/GcvePreview.vue";
+// GCVE-BCP-05 data patch2vuln puts in database_specific.x_gcve.
+import GcveEntriesPreview from
+  "../gcve/GcveEntriesPreview.vue";
 
 import SchemaValuePreview from
   "../common/SchemaValuePreview.vue";
@@ -104,10 +101,6 @@ const references =
 
 const credits =
   computed(() => list(record.value.credits));
-
-// GCVE-BCP-05 data patch2vuln puts in database_specific.x_gcve.
-const gcveOccurrences =
-  computed(() => findXGcveOccurrences(record.value));
 
 // The rest of database_specific (e.g. patch2vuln's cwe_ids, capec_ids,
 // ssvc); x_gcve has its own card below.
@@ -404,9 +397,6 @@ const affected =
       </div>
     </div>
 
-    <GcvePreview
-      v-if="gcveOccurrences.length"
-      :occurrences="gcveOccurrences"
-    />
+    <GcveEntriesPreview :record="record" />
   </section>
 </template>

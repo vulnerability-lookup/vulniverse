@@ -26,7 +26,6 @@ import {
 
 import {
   DEFAULT_PROFILE_ID,
-  getEditorProfile,
 } from "../profiles";
 
 /*
@@ -36,7 +35,7 @@ import {
  */
 const editor = useEditorContext();
 
-const profile = computed(() => getEditorProfile(editor.profile.value ?? DEFAULT_PROFILE_ID));
+const profile = computed(() => editor.profiles.value.get(editor.profile.value ?? DEFAULT_PROFILE_ID));
 
 // Fields validation errors point at but the record lacks (e.g. a
 // required one never filled in) appear as placeholders to click.

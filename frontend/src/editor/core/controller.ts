@@ -24,11 +24,11 @@ import {
   normalizeError,
 } from "./errors";
 
-import { createEmptyRecord, withGenerator } from "./record";
+// The host gets a plain copy, not the editor's reactive record (see plainCopy).
+import { createEmptyRecord, plainCopy, withGenerator } from "./record";
 
 import {
   DEFAULT_PROFILE_ID,
-  getEditorProfile,
 } from "../profiles";
 
 interface EditorControllerOptions {
@@ -72,7 +72,7 @@ export function useEditorController(
 
   const activeProfile = computed(
     () =>
-      getEditorProfile(
+      state.profiles.value.get(
         state.profile.value ??
           profile.value ??
           DEFAULT_PROFILE_ID,
@@ -103,6 +103,17 @@ export function useEditorController(
     () => Boolean(repository.value?.deleteRecord),
   );
 
+  function unknownProfile(profileId: string): Error {
+    return new Error(
+      `Unknown record profile: ${profileId}. It is neither built in nor one of the host's profiles.`,
+    );
+  }
+
+  function reportLoadError(error: Error): void {
+    state.loadError.value = error;
+    options.onError(error);
+  }
+
   async function load(): Promise<void> {
     const identifier = mode.value === "create"
       ? state.identifier.value
@@ -111,7 +122,12 @@ export function useEditorController(
     if (mode.value === "create" && !identifier) {
       state.clear();
 
-      const empty = createEmptyRecord(profile.value);
+      if (!state.profiles.value.has(profile.value)) {
+        reportLoadError(unknownProfile(profile.value));
+        return;
+      }
+
+      const empty = createEmptyRecord(state.profiles.value.get(profile.value));
       const initial = options.initialRecord?.value;
 
       state.replaceRecord(
@@ -148,6 +164,12 @@ export function useEditorController(
           identifier,
         );
 
+      // Not opened in another profile's form, or saved in another format.
+      if (!state.profiles.value.has(loaded.profile)) {
+        reportLoadError(unknownProfile(loaded.profile));
+        return;
+      }
+
       state.replaceRecord(loaded);
 
       options.onLoaded(
@@ -183,7 +205,7 @@ export function useEditorController(
     try {
       const result =
         await repository.value.validateRecord(
-          state.record.value,
+          plainCopy(state.record.value),
           state.profile.value ??
             DEFAULT_PROFILE_ID,
         );
@@ -229,10 +251,11 @@ export function useEditorController(
       state.profile.value ??
       DEFAULT_PROFILE_ID;
 
-    const record =
+    const record = plainCopy(
       !state.identifier.value || state.dirty.value
         ? withGenerator(state.record.value)
-        : state.record.value;
+        : state.record.value,
+    );
 
     try {
       const saved =
@@ -381,6 +404,46 @@ export function useEditorController(
       },
     );
   }
+
+  // The host's profiles arrived (or changed) after a load failed, e.g.
+  // on a profile only they define: try again. Not otherwise, so a host
+  // passing a new but equal array doesn't throw away an open record.
+  watch(
+    state.profiles,
+    async (profiles) => {
+      const open = state.profile.value;
+
+      // The host took away the open record's profile: nothing can show
+      // it now. The identifier stays, so a saved record reloads once the
+      // profile is back.
+      if (state.record.value && open && !profiles.has(open)) {
+        state.record.value = null;
+        reportLoadError(unknownProfile(open));
+        return;
+      }
+
+      if (state.loadError.value && !state.record.value) {
+        await load();
+      }
+    },
+  );
+
+  // A host sets `profile` after the editor started (always so for its own
+  // profiles, which only a property can pass): a new, unsaved record
+  // starts over in that profile. A saved one keeps its own.
+  watch(
+    profile,
+    async (current, previous) => {
+      if (
+        current !== previous &&
+        mode.value === "create" &&
+        !state.identifier.value
+      ) {
+        state.clear();
+        await load();
+      }
+    },
+  );
 
   watch(
     state.dirty,

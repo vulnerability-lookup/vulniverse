@@ -24,7 +24,6 @@ import {
 
 import {
   DEFAULT_PROFILE_ID,
-  getEditorProfile,
 } from "../profiles";
 
 import {
@@ -38,7 +37,7 @@ import type {
 const editor = useEditorContext();
 
 const activeProfile = computed(() => {
-  return getEditorProfile(
+  return editor.profiles.value.get(
     editor.profile.value ?? DEFAULT_PROFILE_ID,
   );
 });
@@ -137,7 +136,10 @@ function handleChange(event: {
 
 <template>
   <div ref="root">
+    <!-- Keyed by profile: some renderers (e.g. the tabs) read the
+         layout only once, so another profile needs a new form. -->
     <JsonForms
+      :key="activeProfile.id"
       :data="formData"
       :schema="schema"
       :uischema="uiSchema"

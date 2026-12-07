@@ -1,0 +1,206 @@
+{
+  "formatVersion": 1,
+  "id": "advisory-note-1.0",
+  "label": "Advisory note",
+  "description": "A short internal note about a vulnerability (an example host profile).",
+  "schema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "Vulniverse Advisory note authoring schema",
+    "description": "An example of a host's own record format: a short internal note about a vulnerability.",
+    "type": "object",
+    "required": [
+      "title",
+      "severity"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "id": {
+        "type": "string",
+        "title": "Note ID",
+        "description": "Given by the host when the note is first saved.",
+        "pattern": "^NOTE-[0-9]{4}-[0-9]+$"
+      },
+      "title": {
+        "type": "string",
+        "title": "Title",
+        "minLength": 1,
+        "maxLength": 200
+      },
+      "summary": {
+        "type": "string",
+        "title": "Summary"
+      },
+      "severity": {
+        "type": "string",
+        "title": "Severity",
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "critical"
+        ]
+      },
+      "affected": {
+        "type": "array",
+        "title": "Affected products",
+        "items": {
+          "type": "object",
+          "title": "Affected product",
+          "required": [
+            "vendor",
+            "product"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "vendor": {
+              "type": "string",
+              "title": "Vendor",
+              "minLength": 1
+            },
+            "product": {
+              "type": "string",
+              "title": "Product",
+              "minLength": 1
+            },
+            "version": {
+              "type": "string",
+              "title": "Affected versions"
+            }
+          }
+        }
+      },
+      "references": {
+        "type": "array",
+        "title": "References",
+        "uniqueItems": true,
+        "items": {
+          "type": "string",
+          "title": "URL",
+          "format": "uri"
+        }
+      }
+    },
+    "$id": "https://vulniverse.invalid/schemas/advisory-note-1.0/authoring.schema.json"
+  },
+  "uiSchema": {
+    "type": "Categorization",
+    "elements": [
+      {
+        "type": "Category",
+        "id": "overview",
+        "label": "Overview",
+        "elements": [
+          {
+            "type": "Control",
+            "scope": "#/properties/id",
+            "label": "Note ID",
+            "options": {
+              "readonly": true,
+              "width": "short"
+            }
+          },
+          {
+            "type": "Control",
+            "scope": "#/properties/title",
+            "label": "Title",
+            "options": {
+              "wrap": true
+            }
+          },
+          {
+            "type": "Control",
+            "scope": "#/properties/severity",
+            "label": "Severity",
+            "options": {
+              "width": "short"
+            }
+          },
+          {
+            "type": "Control",
+            "scope": "#/properties/summary",
+            "label": "Summary",
+            "options": {
+              "multi": true
+            }
+          }
+        ]
+      },
+      {
+        "type": "Category",
+        "id": "affected",
+        "label": "Affected products",
+        "elements": [
+          {
+            "type": "Control",
+            "scope": "#/properties/affected",
+            "label": "Affected products",
+            "options": {
+              "detail": "GENERATED",
+              "showSortButtons": true,
+              "elementLabelProp": "product"
+            }
+          }
+        ]
+      },
+      {
+        "type": "Category",
+        "id": "references",
+        "label": "References",
+        "elements": [
+          {
+            "type": "Control",
+            "scope": "#/properties/references",
+            "label": "References",
+            "options": {
+              "detail": "GENERATED",
+              "showSortButtons": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "fieldPaths": [
+    {
+      "path": "id",
+      "title": "Note ID",
+      "type": "string"
+    },
+    {
+      "path": "title",
+      "title": "Title",
+      "type": "string"
+    },
+    {
+      "path": "summary",
+      "title": "Summary",
+      "type": "string"
+    },
+    {
+      "path": "severity",
+      "title": "Severity",
+      "type": "string"
+    },
+    {
+      "path": "affected[].vendor",
+      "title": "Vendor",
+      "type": "string"
+    },
+    {
+      "path": "affected[].product",
+      "title": "Product",
+      "type": "string"
+    },
+    {
+      "path": "affected[].version",
+      "title": "Affected versions",
+      "type": "string"
+    }
+  ],
+  "emptyRecord": {
+    "title": "",
+    "severity": "medium",
+    "affected": [],
+    "references": []
+  }
+}

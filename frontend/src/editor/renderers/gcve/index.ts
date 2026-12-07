@@ -59,7 +59,10 @@ const isGcvePlainTagsControl = and(
 );
 
 
-export const GCVE_RENDERERS:
+/** The x_gcve entries' editor alone: what a host profile with
+ * gcveExtensions gets (without the tags renderer, which takes any
+ * "tags" field of the host's own format too). */
+export const GCVE_EXTENSION_RENDERERS:
   JsonFormsRendererRegistryEntry[] = [
     {
       renderer:
@@ -70,6 +73,12 @@ export const GCVE_RENDERERS:
           "vulniverse-gcve-extension",
         ),
     },
+  ];
+
+
+export const GCVE_RENDERERS:
+  JsonFormsRendererRegistryEntry[] = [
+    ...GCVE_EXTENSION_RENDERERS,
 
     {
       renderer:
