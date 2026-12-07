@@ -34,6 +34,9 @@ EXEMPT_ENDPOINTS = frozenset(
         "api_v1.registration_mode",
         # The code step comes before the session is logged in.
         "api_v1.login_two_factor",
+        # The frontend needs the mode before it knows who's logged in, and
+        # also when loading that fails; it's no secret, the UI shows it.
+        "api_v1.auth_mode",
     }
 )
 

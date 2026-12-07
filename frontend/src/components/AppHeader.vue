@@ -414,7 +414,8 @@ async function onLogout(): Promise<void> {
         </ul>
       </div>
 
-      <!-- Logged out (multi-user mode). -->
+      <!-- Logged out (multi-user mode), or no session loaded at all
+           (App.vue says why); a local deployment has no accounts. -->
       <template v-else>
         <RouterLink
           to="/try"
@@ -422,18 +423,20 @@ async function onLogout(): Promise<void> {
         >
           Try it
         </RouterLink>
-        <RouterLink
-          to="/login"
-          class="app-header-link"
-        >
-          Log in
-        </RouterLink>
-        <RouterLink
-          to="/register"
-          class="btn btn-primary btn-sm"
-        >
-          Register
-        </RouterLink>
+        <template v-if="!auth.isLocalMode">
+          <RouterLink
+            to="/login"
+            class="app-header-link"
+          >
+            Log in
+          </RouterLink>
+          <RouterLink
+            to="/register"
+            class="btn btn-primary btn-sm"
+          >
+            Register
+          </RouterLink>
+        </template>
         <button
           type="button"
           class="app-header-button"

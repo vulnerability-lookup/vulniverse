@@ -41,6 +41,7 @@ incompatibly in a new major version.
 
 ### Fixed
 
+- A local deployment whose backend couldn't load the session, for example with a database that hadn't been migrated, showed the landing page with Log in and Register, as if it were a multi-user one. It now says that the server isn't responding properly, with the error and a Try again button. The frontend learns the mode from the new `GET /api/v1/auth/mode`, which needs no login and no database.
 - The repository gets a plain copy of the record to validate or save, not the editor's live state. A host that copied it with `structuredClone`, sent it with `postMessage` or stored it in IndexedDB failed with "Proxy object could not be cloned".
 - Setting `profile` after the editor started now opens the new record in that profile; before, it stayed in the profile the editor started with. Records already saved keep their own profile.
 - The HTML and PDF downloads work for a record edited in the form; they failed with "could not be cloned".
