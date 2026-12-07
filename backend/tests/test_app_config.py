@@ -224,3 +224,37 @@ def test_capabilities_endpoint_includes_configured_features(
     assert features["cwe"] is False
     assert features["capec"] is True
     assert features["cpeVendors"] is True
+
+
+@pytest.mark.parametrize(
+    ("panels", "ok"),
+    [
+        ({}, True),
+        ({"cve-program-browser": True, "cve-program": False}, True),
+        # cve-program is on unless disabled.
+        ({"cve-program-browser": True}, False),
+        ({"cve-program-browser": True, "cve-program": True}, False),
+    ],
+)
+def test_cve_services_replaces_cve_program(panels: dict[str, bool], ok: bool) -> None:
+    assert (app_config.publish_panels_problem(panels) is None) is ok
+
+
+def test_capabilities_report_cve_services_off_unless_enabled(
+    client: FlaskClient,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    real_path = tmp_path / "vulniverse.toml"
+    monkeypatch.setattr(app_config, "CONFIG_PATH", real_path)
+
+    for config, expected in (
+        ("", False),
+        ("[panels.cve-program-browser]\nenabled = true\n", True),
+    ):
+        real_path.write_text(config)
+        app_config.load_app_config.cache_clear()
+
+        panels = client.get("/api/v1/capabilities").get_json()["panels"]
+
+        assert panels["cve-program-browser"] is expected

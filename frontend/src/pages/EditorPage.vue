@@ -36,7 +36,7 @@ const repository =
   new HttpRepository("/api/v1");
 
 const enabledActions = shallowRef(BUILTIN_ACTIONS);
-const enabledPanels = shallowRef(BUILTIN_PANELS);
+const enabledPanels = shallowRef(filterEnabled(BUILTIN_PANELS, {}));
 
 onMounted(async () => {
   try {

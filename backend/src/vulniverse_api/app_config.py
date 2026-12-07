@@ -106,6 +106,15 @@ def _publish_instances(panels: dict[str, Any]) -> dict[str, list[dict[str, str]]
     }
 
 
+def publish_panels_problem(panels: dict[str, bool]) -> str | None:
+    """cve-program-browser (the browser-only CVE Program panel, off unless enabled)
+    replaces cve-program (on unless disabled): never both."""
+    if panels.get("cve-program-browser", False) and panels.get("cve-program", True):
+        return "enable [panels.cve-program-browser] or [panels.cve-program], not both."
+
+    return None
+
+
 def publish_instances_problem(
     instances: dict[str, list[dict[str, str]]],
 ) -> str | None:

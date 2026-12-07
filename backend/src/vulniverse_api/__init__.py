@@ -11,6 +11,7 @@ from .app_config import (
     REGISTRATION_MODES,
     load_app_config,
     publish_instances_problem,
+    publish_panels_problem,
 )
 from .auth.identity import init_auth
 from .extensions import csrf, db, login_manager, migrate
@@ -44,7 +45,9 @@ def create_app(
             f" (one of {', '.join(REGISTRATION_MODES)})"
         )
 
-    problem = publish_instances_problem(app_config["publish_instances"])
+    problem = publish_panels_problem(app_config["panels"]) or publish_instances_problem(
+        app_config["publish_instances"]
+    )
     if problem:
         raise RuntimeError(f"Invalid config: {problem}")
 

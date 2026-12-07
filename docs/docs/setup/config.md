@@ -143,6 +143,9 @@ api_url = "https://vulnerability.circl.lu/api/cna"
 [panels.cve-program]
 enabled = false
 
+[panels.cve-program-browser]
+enabled = false
+
 [panels.record-quality]
 enabled = true
 
@@ -222,6 +225,16 @@ reserved IDs then have no owning CNA at VL, and the published record's
 When upgrading, stored credentials whose URL matches a listed server are
 assigned to it automatically; the others have to pick a server (and
 enter their key again) before publishing works.
+
+`[panels.cve-program-browser]` is the CVE Program panel without the backend,
+for deployments that don't want CNA keys on the server: each user signs
+in in the panel with their own CVE Services account, and the browser
+calls CVE Services directly. Nothing is stored on the server, so the
+app has no record of what was published, and the key stays in the
+browser tab's `sessionStorage` until the tab closes. Unlike the other
+panels it's off unless enabled, and it replaces `[panels.cve-program]`:
+enabling both stops the backend from starting, so set
+`[panels.cve-program] enabled = false` with it.
 
 ## Backend environment (`.env`)
 

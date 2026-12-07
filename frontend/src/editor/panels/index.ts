@@ -34,6 +34,7 @@ export const BUILTIN_PANELS:
     recordStatsPanel,
     vulnerabilityLookupPanel,
     cveProgramPanel,
+    cveProgramBrowserPanel,
     recordQualityPanel,
     patch2vulnPanel,
     mlGatewayPanel,

@@ -47,6 +47,12 @@ enabled = false
 # name = "CVE Program"
 # api_url = "https://cveawg.mitre.org/api"
 
+[panels.cve-program-browser]
+# The CVE Program panel without the backend: each user signs in in the
+# panel, and the browser calls CVE Services directly; nothing is stored
+# on the server. Replaces [panels.cve-program]: enable one, not both.
+enabled = false
+
 [panels.record-quality]
 enabled = true
 

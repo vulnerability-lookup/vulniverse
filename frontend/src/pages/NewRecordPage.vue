@@ -46,7 +46,7 @@ const router = useRouter();
 const repository = new HttpRepository("/api/v1");
 
 const enabledActions = ref(BUILTIN_ACTIONS);
-const enabledPanels = ref(BUILTIN_PANELS);
+const enabledPanels = ref(filterEnabled(BUILTIN_PANELS, {}));
 
 onMounted(async () => {
   try {

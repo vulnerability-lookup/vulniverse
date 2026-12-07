@@ -134,6 +134,10 @@ def capabilities() -> dict:
             # Unlike other panels it needs a gateway to talk to, so it's
             # only on once one is configured, not by default.
             "ml-gateway": get_ml_gateway_config().enabled,
+            # Browser-only, replacing cve-program: off unless enabled.
+            "cve-program-browser": app_config["panels"].get(
+                "cve-program-browser", False
+            ),
         },
         "actions": app_config["actions"],
     }
