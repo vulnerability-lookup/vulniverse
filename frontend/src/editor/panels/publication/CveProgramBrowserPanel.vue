@@ -24,6 +24,8 @@ import {
   CveServicesError,
   getCveIdState,
   getCveRecord,
+  getIdQuota,
+  listReservedCveIds,
   publishCna,
   rejectCve,
   reserveCveId,
@@ -33,6 +35,8 @@ import {
 import type {
   CveIdState,
   CveServicesCredentials,
+  IdQuota,
+  ReservedCveId,
 } from "./cve-services";
 
 /*
@@ -89,10 +93,16 @@ const published = shallowRef<CveRecord | null>(null);
 const loading = ref(false);
 const error = ref<string | null>(null);
 
+// The org's view: how many IDs it may still reserve, and the reserved ones.
+const quota = ref<IdQuota | null>(null);
+const reserved = ref<{ ids: ReservedCveId[]; more: boolean } | null>(null);
+
 function signOut(): void {
   sessionStorage.removeItem(STORAGE_KEY);
   credentials.value = null;
   state.value = null;
+  quota.value = null;
+  reserved.value = null;
   error.value = null;
 }
 
@@ -128,8 +138,14 @@ async function check(c: CveServicesCredentials): Promise<void> {
   published.value = state.value === "PUBLISHED" ? await getCveRecord(c, cveId.value) : null;
 }
 
+async function loadOrg(c: CveServicesCredentials): Promise<void> {
+  [quota.value, reserved.value] = await Promise.all([getIdQuota(c), listReservedCveIds(c)]);
+}
+
 // Not on cveId: typing an ID would ask on every keystroke ("Check" does).
-watch(credentials, () => run(check), { immediate: true });
+watch(credentials, () => run(async (c) => {
+  await Promise.all([check(c), loadOrg(c)]);
+}), { immediate: true });
 // A state shown for another ID would offer the wrong action.
 watch(cveId, () => {
   state.value = null;
@@ -153,8 +169,26 @@ function reserve(): Promise<void> {
     record.cveMetadata.cveId = id;
     // Saved right away: the ID is reserved upstream whether or not the record keeps it.
     await requestSave();
-    await check(c);
+    await Promise.all([check(c), loadOrg(c)]);
   });
+}
+
+// Other records may hold some of them already: without a backend, nothing tracks that.
+const otherReserved = computed(() =>
+  reserved.value?.ids.filter((entry) => entry.cve_id !== cveId.value) ?? []);
+
+function useReserved(id: string): Promise<void> {
+  const record = editor.record.value as CveRecord;
+  record.cveMetadata ??= {};
+  record.cveMetadata.cveId = id;
+  return run(check);
+}
+
+function formatDate(value: string | undefined): string {
+  const date = new Date(value ?? "");
+  return Number.isNaN(date.getTime())
+    ? ""
+    : date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 }
 
 function publish(): Promise<void> {
@@ -175,7 +209,8 @@ function publish(): Promise<void> {
 
   return run(async (c) => {
     await publishCna(c, id, container, state.value !== "RESERVED");
-    await check(c);
+    // The ID no longer counts as reserved, in the list or the quota.
+    await Promise.all([check(c), loadOrg(c)]);
   });
 }
 
@@ -194,7 +229,8 @@ function reject(): Promise<void> {
     await rejectCve(c, id, reason, state.value === "PUBLISHED");
     showRejectForm.value = false;
     rejectReason.value = "";
-    await check(c);
+    // The ID no longer counts as reserved, in the list or the quota.
+    await Promise.all([check(c), loadOrg(c)]);
   });
 }
 
@@ -205,7 +241,8 @@ const STATE_TEXT: Record<CveIdState, { title: string; tone: string }> = {
 };
 
 const publishLabel = computed(() => ({
-  RESERVED: "Publish",
+  // Not just "Publish": the editor's header has one (draft → final, locally).
+  RESERVED: "Publish to the CVE Program",
   PUBLISHED: "Publish update",
   REJECTED: "Publish again",
 }[state.value ?? "RESERVED"]));
@@ -306,6 +343,10 @@ const publishLabel = computed(() => ({
           :class="isProduction ? 'text-bg-danger' : 'text-bg-secondary'"
         >{{ isProduction ? "Production" : "Test" }}</span>
         <span class="text-secondary">{{ credentials.user }} · {{ credentials.org }}</span>
+        <span
+          v-if="quota"
+          class="text-secondary"
+        >· {{ quota.available }} of {{ quota.id_quota }} IDs left to reserve</span>
         <button
           type="button"
           class="btn btn-link btn-sm text-secondary text-decoration-none ms-auto"
@@ -331,11 +372,48 @@ const publishLabel = computed(() => ({
         <button
           type="button"
           class="btn btn-primary btn-sm"
-          :disabled="loading"
+          :disabled="loading || quota?.available === 0"
           @click="reserve"
         >
           Reserve a CVE ID
         </button>
+
+        <div
+          v-if="otherReserved.length"
+          class="mt-3"
+        >
+          <div class="small fw-semibold mb-1">
+            Or use one {{ credentials.org }} has reserved
+          </div>
+          <p class="small text-secondary mb-2">
+            Reserved, not published yet. Another record may already use one.
+          </p>
+          <ul class="list-group list-group-flush small">
+            <li
+              v-for="entry in otherReserved"
+              :key="entry.cve_id"
+              class="list-group-item d-flex align-items-center gap-2 px-0"
+            >
+              <code>{{ entry.cve_id }}</code>
+              <span class="text-secondary">{{ formatDate(entry.reserved) }}</span>
+              <button
+                type="button"
+                class="btn btn-outline-primary btn-sm ms-auto"
+                :disabled="loading"
+                :aria-label="`Use ${entry.cve_id} for this record`"
+                @click="useReserved(entry.cve_id)"
+              >
+                Use for this record
+              </button>
+            </li>
+          </ul>
+          <p
+            v-if="reserved?.more"
+            class="small text-secondary mt-2 mb-0"
+          >
+            Only the first 500 are listed.
+          </p>
+        </div>
       </div>
 
       <template v-else>

@@ -197,7 +197,9 @@ key is kept in `sessionStorage` until the tab closes, so any script on
 your page can read it: only offer the panel on pages whose scripts you
 trust. The CVE ID is the record's `cveMetadata.cveId`; nothing else is
 stored. It signs in to the test environment unless the user picks
-production. Offer it or `cveProgramPanel`, not both.
+production. It also shows the org's ID quota and its reserved IDs,
+so one can be used for the record instead of reserving a new one.
+Offer it or `cveProgramPanel`, not both.
 
 An eighth built-in, `recordStatsPanel`, exists internally
 (`frontend/src/editor/panels/record-stats/`) but is deliberately **not**
