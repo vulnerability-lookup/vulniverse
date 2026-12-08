@@ -9,7 +9,9 @@ import type {
 } from "@jsonforms/core";
 
 import type {
+  EditorContext,
   EditorDocument,
+  LifecycleTransition,
 } from "../contracts";
 
 
@@ -20,16 +22,14 @@ export interface EditorFieldPath {
 }
 
 
+/**
+ * How the editor recognises and shows a rejected record. Rejecting is
+ * a LifecycleTransition of the profile (see lifecycleTransitions).
+ */
 export interface ProfileRejection {
   isRejected(
     document: EditorDocument,
   ): boolean;
-
-  reject(
-    document: EditorDocument,
-    reason: string,
-    rejectedAt?: string,
-  ): EditorDocument;
 
   editorComponent?: Component;
 }
@@ -59,6 +59,22 @@ export interface EditorProfileDefinition {
   previewComponent?: Component;
 
   rejection?: ProfileRejection;
+
+  /** Profile-specific lifecycle steps, e.g. Reject or a release. */
+  lifecycleTransitions?: LifecycleTransition[];
+
+  /**
+   * The profile's steps replace the default Publish/Revert pair, for a
+   * format whose own steps decide when a record is shared (CSAF).
+   */
+  replacesDefaultTransitions?: boolean;
+
+  /**
+   * A warning shown before a plain Save of changed content, or null.
+   * CSAF: a released version must not change; changes go through a
+   * new version.
+   */
+  saveWarning?(context: EditorContext): string | null;
 
   features?: EditorProfileFeatures;
 }

@@ -29,6 +29,7 @@ export type {
   LifecycleTransition,
   LoadedRecord,
   SeverityPrediction,
+  TransitionDialog,
   ValidationError,
   ValidationResult,
 } from "./editor/contracts";

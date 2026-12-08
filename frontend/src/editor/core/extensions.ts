@@ -27,7 +27,7 @@ import {
 } from "./errors";
 
 import {
-  DEFAULT_LIFECYCLE_TRANSITIONS,
+  resolveLifecycleTransitions,
 } from "./lifecycle";
 
 import {
@@ -235,11 +235,21 @@ export function useEditorExtensions(
         ),
     );
 
+  // The active profile, or undefined while it's unknown: that is
+  // reported through the error event, not thrown here.
+  const knownProfile =
+    computed(() =>
+      state.profiles.value.has(state.profile.value ?? DEFAULT_PROFILE_ID)
+        ? activeProfile.value
+        : undefined,
+    );
+
   const visibleLifecycleTransitions =
     computed(() =>
-      (
-        repository.value?.lifecycleTransitions ??
-        DEFAULT_LIFECYCLE_TRANSITIONS
+      resolveLifecycleTransitions(
+        repository.value?.lifecycleTransitions,
+        knownProfile.value?.lifecycleTransitions,
+        knownProfile.value?.replacesDefaultTransitions,
       ).filter(
         (transition) =>
           transition.isVisible?.(
@@ -302,6 +312,7 @@ export function useEditorExtensions(
 
     visibleActions,
     visibleLifecycleTransitions,
+    knownProfile,
 
     runAction,
   };
