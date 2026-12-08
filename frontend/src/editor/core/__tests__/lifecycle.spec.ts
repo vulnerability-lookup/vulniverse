@@ -33,6 +33,14 @@ describe("resolveLifecycleTransitions", () => {
     expect(ids(resolveLifecycleTransitions(withoutRelease, [step]))).toEqual(["publish", "unpublish"]);
   });
 
+  it("drops the default pair for a profile whose steps replace it", () => {
+    expect(ids(resolveLifecycleTransitions(undefined, [step], true))).toEqual(["release"]);
+    expect(ids(resolveLifecycleTransitions((all) => all, [step], true))).toEqual(["release"]);
+    // A host's own pair still replaces only the defaults.
+    const hostStep = { ...step, id: "host" };
+    expect(ids(resolveLifecycleTransitions([hostStep], [step], true))).toEqual(["host", "release"]);
+  });
+
   it("keeps the default pair's visibility rules", () => {
     const context = { identifier: "1", profile: "cve-5.2.0", record: {}, isDraft: true };
 
