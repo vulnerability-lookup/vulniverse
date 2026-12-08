@@ -40,6 +40,19 @@ docker compose -f compose.yaml -f compose.dev.yaml up --build --watch
 Backend: `http://127.0.0.1:5000`. Frontend (Vite, with HMR):
 `http://127.0.0.1:5173`.
 
+To run several checkouts (e.g. git worktrees) side by side, give each its
+own host ports in a root `.env`, which Compose reads automatically:
+
+```bash
+BACKEND_PORT=5001
+FRONTEND_PORT=5174
+```
+
+Each checkout's directory name is its Compose project name, so containers
+and volumes are already separate. Browsers share cookies across ports, so
+open the instances on different hostnames (`localhost` vs `127.0.0.1`) to
+stay logged into both.
+
 
 ## Production
 
