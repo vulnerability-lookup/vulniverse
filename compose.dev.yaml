@@ -5,7 +5,7 @@ services:
         INSTALL_DEV: "true"
     command: ["flask", "--app", "vulniverse_api", "run", "--debug", "--host", "0.0.0.0", "--port", "5000"]
     ports:
-      - "127.0.0.1:5000:5000"
+      - "127.0.0.1:${BACKEND_PORT:-5000}:5000"
     develop:
       watch:
         - action: sync
@@ -31,7 +31,7 @@ services:
     environment:
       API_PROXY_TARGET: http://backend:5000
     ports:
-      - "127.0.0.1:5173:5173"
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:5173"
     develop:
       watch:
         - action: sync
