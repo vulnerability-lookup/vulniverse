@@ -177,6 +177,17 @@ function reserve(): Promise<void> {
 const otherReserved = computed(() =>
   reserved.value?.ids.filter((entry) => entry.cve_id !== cveId.value) ?? []);
 
+const reservedSearch = ref("");
+const reservedYear = ref("");
+const idYear = (id: string) => id.split("-")[1] ?? "";
+const reservedYears = computed(() =>
+  [...new Set(otherReserved.value.map((entry) => idYear(entry.cve_id)))].sort().reverse());
+const shownReserved = computed(() => {
+  const search = reservedSearch.value.trim().toUpperCase();
+  return otherReserved.value.filter((entry) =>
+    entry.cve_id.includes(search) && (!reservedYear.value || idYear(entry.cve_id) === reservedYear.value));
+});
+
 function useReserved(id: string): Promise<void> {
   const record = editor.record.value as CveRecord;
   record.cveMetadata ??= {};
@@ -253,269 +264,373 @@ const publishLabel = computed(() => ({
     <!-- Credentials: kept in this tab only -->
     <form
       v-if="!credentials"
-      class="d-grid gap-2"
+      class="card"
+      style="max-width: 26rem"
+      aria-labelledby="cve-services-signin-title"
       @submit.prevent="signIn"
     >
-      <p class="small text-secondary mb-1">
-        Sign in with your CVE Services account. The key stays in this browser tab
-        and goes only to CVE Services.
-      </p>
-      <div>
-        <label
-          for="cve-services-environment"
-          class="form-label small mb-1"
-        >Environment</label>
-        <select
-          id="cve-services-environment"
-          v-model="form.environment"
-          class="form-select form-select-sm"
+      <div class="card-header">
+        <h3
+          id="cve-services-signin-title"
+          class="h6 mb-0"
         >
-          <option value="test">
-            Test (cveawg-test.mitre.org)
-          </option>
-          <option value="production">
-            Production (cveawg.mitre.org)
-          </option>
-        </select>
+          Sign in to CVE Services
+        </h3>
       </div>
-      <div>
-        <label
-          for="cve-services-org"
-          class="form-label small mb-1"
-        >CNA short name</label>
-        <input
-          id="cve-services-org"
-          v-model="form.org"
-          class="form-control form-control-sm"
-          autocomplete="organization"
-          required
+      <div class="card-body d-grid gap-3">
+        <div>
+          <label
+            for="cve-services-environment"
+            class="form-label small mb-1"
+          >Environment</label>
+          <select
+            id="cve-services-environment"
+            v-model="form.environment"
+            class="form-select form-select-sm"
+          >
+            <option value="test">
+              Test (cveawg-test.mitre.org)
+            </option>
+            <option value="production">
+              Production (cveawg.mitre.org)
+            </option>
+          </select>
+        </div>
+        <div>
+          <label
+            for="cve-services-org"
+            class="form-label small mb-1"
+          >CNA short name</label>
+          <input
+            id="cve-services-org"
+            v-model="form.org"
+            class="form-control form-control-sm"
+            autocomplete="organization"
+            required
+          >
+        </div>
+        <div>
+          <label
+            for="cve-services-user"
+            class="form-label small mb-1"
+          >User</label>
+          <input
+            id="cve-services-user"
+            v-model="form.user"
+            class="form-control form-control-sm"
+            autocomplete="username"
+            required
+          >
+        </div>
+        <div>
+          <label
+            for="cve-services-key"
+            class="form-label small mb-1"
+          >API key</label>
+          <input
+            id="cve-services-key"
+            v-model="form.key"
+            type="password"
+            class="form-control form-control-sm"
+            autocomplete="current-password"
+            required
+          >
+        </div>
+        <div
+          v-if="signInError"
+          class="alert alert-danger small mb-0"
+          role="alert"
         >
+          {{ signInError }}
+        </div>
       </div>
-      <div>
-        <label
-          for="cve-services-user"
-          class="form-label small mb-1"
-        >User</label>
-        <input
-          id="cve-services-user"
-          v-model="form.user"
-          class="form-control form-control-sm"
-          autocomplete="username"
-          required
-        >
-      </div>
-      <div>
-        <label
-          for="cve-services-key"
-          class="form-label small mb-1"
-        >API key</label>
-        <input
-          id="cve-services-key"
-          v-model="form.key"
-          type="password"
-          class="form-control form-control-sm"
-          autocomplete="current-password"
-          required
-        >
-      </div>
-      <div
-        v-if="signInError"
-        class="alert alert-danger small mb-0"
-        role="alert"
-      >
-        {{ signInError }}
-      </div>
-      <div>
+      <div class="card-footer d-flex align-items-center gap-3">
         <button
           type="submit"
-          class="btn btn-primary btn-sm"
+          class="btn btn-primary btn-sm text-nowrap"
           :disabled="signingIn"
         >
           {{ signingIn ? "Signing in…" : "Sign in" }}
         </button>
+        <span class="small text-secondary">
+          The key stays in this browser tab and goes only to CVE Services.
+        </span>
       </div>
     </form>
 
-    <template v-else>
-      <div class="d-flex flex-wrap align-items-center gap-2 small mb-3">
-        <span
-          class="badge"
-          :class="isProduction ? 'text-bg-danger' : 'text-bg-secondary'"
-        >{{ isProduction ? "Production" : "Test" }}</span>
-        <span class="text-secondary">{{ credentials.user }} · {{ credentials.org }}</span>
-        <span
-          v-if="quota"
-          class="text-secondary"
-        >· {{ quota.available }} of {{ quota.id_quota }} IDs left to reserve</span>
-        <button
-          type="button"
-          class="btn btn-link btn-sm text-secondary text-decoration-none ms-auto"
-          @click="signOut"
-        >
-          Sign out
-        </button>
+    <div
+      v-else
+      class="d-grid gap-3"
+    >
+      <!-- Account -->
+      <div class="card">
+        <div class="card-body d-flex flex-wrap align-items-center gap-2 small py-2">
+          <span
+            class="badge"
+            :class="isProduction ? 'text-bg-danger' : 'text-bg-secondary'"
+          >{{ isProduction ? "Production" : "Test" }}</span>
+          <span>{{ credentials.user }} · <strong>{{ credentials.org }}</strong></span>
+          <span
+            v-if="quota"
+            class="text-secondary"
+          >{{ quota.available }} of {{ quota.id_quota }} IDs left to reserve</span>
+          <button
+            type="button"
+            class="btn btn-outline-secondary btn-sm ms-auto"
+            @click="signOut"
+          >
+            Sign out
+          </button>
+        </div>
       </div>
 
       <div
         v-if="error"
-        class="alert alert-danger small"
+        class="alert alert-danger small mb-0"
         role="alert"
       >
         {{ error }}
       </div>
 
-      <!-- No CVE ID on the record yet -->
-      <div v-if="!cveId">
-        <p class="small text-secondary">
-          This record has no CVE ID. Reserve one, or enter one your CNA already holds.
-        </p>
-        <button
-          type="button"
-          class="btn btn-primary btn-sm"
-          :disabled="loading || quota?.available === 0"
-          @click="reserve"
-        >
-          Reserve a CVE ID
-        </button>
-
-        <div
-          v-if="otherReserved.length"
-          class="mt-3"
-        >
-          <div class="small fw-semibold mb-1">
-            Or use one {{ credentials.org }} has reserved
-          </div>
-          <p class="small text-secondary mb-2">
-            Reserved, not published yet. Another record may already use one.
-          </p>
-          <ul class="list-group list-group-flush small">
-            <li
-              v-for="entry in otherReserved"
-              :key="entry.cve_id"
-              class="list-group-item d-flex align-items-center gap-2 px-0"
+      <!-- This record -->
+      <section
+        class="card"
+        aria-labelledby="cve-services-record-title"
+      >
+        <div class="card-header">
+          <h3
+            id="cve-services-record-title"
+            class="h6 mb-0"
+          >
+            This record
+          </h3>
+        </div>
+        <div class="card-body">
+          <template v-if="!cveId">
+            <p class="small text-secondary">
+              This record has no CVE ID. Reserve a new one, pick one {{ credentials.org }}
+              has reserved below, or enter one your CNA already holds.
+            </p>
+            <button
+              type="button"
+              class="btn btn-primary btn-sm"
+              :disabled="loading || quota?.available === 0"
+              @click="reserve"
             >
-              <code>{{ entry.cve_id }}</code>
-              <span class="text-secondary">{{ formatDate(entry.reserved) }}</span>
+              Reserve a CVE ID
+            </button>
+          </template>
+
+          <template v-else>
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+              <code>{{ cveId }}</code>
+              <span
+                v-if="state"
+                class="badge"
+                :class="`text-bg-${STATE_TEXT[state].tone}`"
+              >{{ STATE_TEXT[state].title }}</span>
+              <span
+                v-else-if="loading"
+                class="small text-secondary"
+              >Checking…</span>
               <button
                 type="button"
-                class="btn btn-outline-primary btn-sm ms-auto"
+                class="btn btn-outline-secondary btn-sm ms-auto"
                 :disabled="loading"
-                :aria-label="`Use ${entry.cve_id} for this record`"
-                @click="useReserved(entry.cve_id)"
+                @click="run(check)"
               >
-                Use for this record
+                {{ state ? "Check again" : "Check status" }}
               </button>
-            </li>
-          </ul>
-          <p
-            v-if="reserved?.more"
-            class="small text-secondary mt-2 mb-0"
+            </div>
+
+            <div
+              v-if="differences"
+              class="small mb-3"
+            >
+              <span
+                v-if="!differences.length"
+                class="text-success"
+              >Matches the published version.</span>
+              <details v-else>
+                <summary class="text-warning-emphasis">
+                  Differs from the published version:
+                  {{ differences.length }} {{ differences.length === 1 ? "field" : "fields" }}
+                </summary>
+                <ul class="list-unstyled mt-2 mb-0">
+                  <li
+                    v-for="difference in differences"
+                    :key="difference.path"
+                  >
+                    <button
+                      type="button"
+                      class="btn btn-link btn-sm p-0 text-decoration-none"
+                      @click="editor.revealPath(difference.path)"
+                    >
+                      <code>{{ difference.path }}</code>
+                    </button>
+                  </li>
+                </ul>
+              </details>
+            </div>
+
+            <div
+              v-if="state"
+              class="d-flex flex-wrap gap-2"
+            >
+              <button
+                type="button"
+                class="btn btn-primary btn-sm"
+                :disabled="loading"
+                @click="publish"
+              >
+                {{ publishLabel }}
+              </button>
+              <button
+                v-if="state !== 'REJECTED'"
+                type="button"
+                class="btn btn-outline-danger btn-sm"
+                :disabled="loading"
+                :aria-expanded="showRejectForm"
+                @click="showRejectForm = !showRejectForm"
+              >
+                Reject…
+              </button>
+            </div>
+
+            <div
+              v-if="showRejectForm"
+              class="mt-3"
+            >
+              <label
+                for="cve-services-reject-reason"
+                class="form-label small"
+              >Why is {{ cveId }} rejected? (public)</label>
+              <textarea
+                id="cve-services-reject-reason"
+                v-model="rejectReason"
+                class="form-control form-control-sm mb-2"
+                rows="2"
+              />
+              <button
+                type="button"
+                class="btn btn-danger btn-sm"
+                :disabled="!rejectReason.trim() || loading"
+                @click="reject"
+              >
+                Reject {{ cveId }}
+              </button>
+            </div>
+          </template>
+        </div>
+      </section>
+
+      <!-- The org's reserved IDs -->
+      <section
+        v-if="otherReserved.length"
+        class="card"
+        aria-labelledby="cve-services-reserved-title"
+      >
+        <div class="card-header d-flex justify-content-between align-items-baseline gap-2">
+          <h3
+            id="cve-services-reserved-title"
+            class="h6 mb-0"
           >
-            Only the first 500 are listed.
+            Reserved by {{ credentials.org }}
+          </h3>
+          <span class="small text-secondary">not published yet; another record may already use one</span>
+        </div>
+        <div class="d-flex gap-2 px-3 py-2 border-bottom">
+          <input
+            v-model="reservedSearch"
+            type="search"
+            class="form-control form-control-sm"
+            placeholder="Search CVE IDs"
+            aria-label="Search reserved CVE IDs"
+          >
+          <select
+            v-model="reservedYear"
+            class="form-select form-select-sm w-auto"
+            aria-label="Filter reserved CVE IDs by year"
+          >
+            <option value="">
+              All years
+            </option>
+            <option
+              v-for="year in reservedYears"
+              :key="year"
+              :value="year"
+            >
+              {{ year }}
+            </option>
+          </select>
+        </div>
+        <div
+          class="overflow-auto"
+          style="max-height: 24rem"
+        >
+          <table class="table table-sm table-hover align-middle small mb-0">
+            <thead class="sticky-top">
+              <tr>
+                <th
+                  scope="col"
+                  class="ps-3"
+                >
+                  CVE ID
+                </th>
+                <th scope="col">
+                  Reserved
+                </th>
+                <th
+                  v-if="!cveId"
+                  scope="col"
+                  class="pe-3"
+                >
+                  <span class="visually-hidden">Action</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="entry in shownReserved"
+                :key="entry.cve_id"
+              >
+                <td class="ps-3">
+                  <code>{{ entry.cve_id }}</code>
+                </td>
+                <td class="text-secondary">
+                  {{ formatDate(entry.reserved) }}
+                </td>
+                <td
+                  v-if="!cveId"
+                  class="text-end pe-3"
+                >
+                  <button
+                    type="button"
+                    class="btn btn-outline-primary btn-sm"
+                    :disabled="loading"
+                    :aria-label="`Use ${entry.cve_id} for this record`"
+                    @click="useReserved(entry.cve_id)"
+                  >
+                    Use for this record
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <p
+            v-if="!shownReserved.length"
+            class="small text-secondary text-center my-3"
+          >
+            No reserved IDs match.
           </p>
         </div>
-      </div>
-
-      <template v-else>
-        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-          <code>{{ cveId }}</code>
-          <span
-            v-if="state"
-            class="badge"
-            :class="`text-bg-${STATE_TEXT[state].tone}`"
-          >{{ STATE_TEXT[state].title }}</span>
-          <span
-            v-else-if="loading"
-            class="small text-secondary"
-          >Checking…</span>
-          <button
-            type="button"
-            class="btn btn-link btn-sm text-decoration-none ms-auto"
-            :disabled="loading"
-            @click="run(check)"
-          >
-            {{ state ? "Check again" : "Check status" }}
-          </button>
-        </div>
-
         <div
-          v-if="differences"
-          class="small mb-3"
+          v-if="reserved?.more"
+          class="card-footer small text-secondary"
         >
-          <span
-            v-if="!differences.length"
-            class="text-success"
-          >Matches the published version.</span>
-          <details v-else>
-            <summary class="text-warning-emphasis">
-              Differs from the published version:
-              {{ differences.length }} {{ differences.length === 1 ? "field" : "fields" }}
-            </summary>
-            <ul class="list-unstyled mt-2 mb-0">
-              <li
-                v-for="difference in differences"
-                :key="difference.path"
-              >
-                <button
-                  type="button"
-                  class="btn btn-link btn-sm p-0 text-decoration-none"
-                  @click="editor.revealPath(difference.path)"
-                >
-                  <code>{{ difference.path }}</code>
-                </button>
-              </li>
-            </ul>
-          </details>
+          Only the first 500 are listed.
         </div>
-
-        <div
-          v-if="state"
-          class="d-flex flex-wrap gap-2"
-        >
-          <button
-            type="button"
-            class="btn btn-primary btn-sm"
-            :disabled="loading"
-            @click="publish"
-          >
-            {{ publishLabel }}
-          </button>
-          <button
-            v-if="state !== 'REJECTED'"
-            type="button"
-            class="btn btn-outline-danger btn-sm"
-            :disabled="loading"
-            :aria-expanded="showRejectForm"
-            @click="showRejectForm = !showRejectForm"
-          >
-            Reject…
-          </button>
-        </div>
-
-        <div
-          v-if="showRejectForm"
-          class="mt-3"
-        >
-          <label
-            for="cve-services-reject-reason"
-            class="form-label small"
-          >Why is {{ cveId }} rejected? (public)</label>
-          <textarea
-            id="cve-services-reject-reason"
-            v-model="rejectReason"
-            class="form-control form-control-sm mb-2"
-            rows="2"
-          />
-          <button
-            type="button"
-            class="btn btn-danger btn-sm"
-            :disabled="!rejectReason.trim() || loading"
-            @click="reject"
-          >
-            Reject {{ cveId }}
-          </button>
-        </div>
-      </template>
-    </template>
+      </section>
+    </div>
   </div>
 </template>
