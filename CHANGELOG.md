@@ -16,7 +16,7 @@ incompatibly in a new major version.
   - X-03 handling events as a timeline, top to bottom in time order (the form keeps the order they were entered in), with the time since the event before, the entities involved, links to the events referred to (flagging one that is later or missing) and the references; below it the regulatory assessments (e.g. EU-CRA) with their notifications, deadlines and late submissions, and the entities with their descriptions and links.
   - X-04 durations as a table (approximate ones with their range), the unavailable ones in one line, and its events on the same timeline.
   - X-05 as a status line (status, visibility, maturity, as of), with embargo, handling, planned change and links to its related X-03 events.
-  - X-02 Patch2Vuln provenance: confidence, generator and model, each patch analysed (subject, commit, link), the summaries and rationales, the SSVC assessment and the CPE review.
+  - X-02 Patch2Vuln provenance in sections (Summary, Scoring, Weaknesses and attack patterns, Provenance): confidence, generator and model, the fix and patch summaries, the CVSS rationale and SSVC decision points, the CWE/CAPEC rationales, each patch analysed (subject, commit, link), the CPE review and the credits. The assumptions to verify are highlighted in a box of their own.
   - X-01 AI annotations: AI level, review status, the field or record annotated, and the models.
 - `EditorRepository.lifecycleTransitions` also accepts a function: it gets the default Publish / Revert pair plus the profile's steps and returns the list to show, to remove, reorder or add steps.
 
