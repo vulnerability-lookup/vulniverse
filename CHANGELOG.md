@@ -11,6 +11,13 @@ incompatibly in a new major version.
 ### Added
 
 - GCVE extensions BCP-05-X-04 (security vulnerability and advisory timeline, draft 1.0) and BCP-05-X-05 (vulnerability handling and advisory publication state, draft 0.2). X-04 is machine-generated, so the editor shows it read-only and doesn't offer it under "Add extension"; it can still be removed. X-05 is edited like the other extensions, and validation checks its rules: publication status against visibility, no active embargo with public visibility, and when a planned release (`nextTransition`) is required or allowed.
+- Record formats can bring their own lifecycle steps, shown in the header after Publish / Revert to draft. A step can ask for input in a dialog (`TransitionDialog`), change the document before it is saved (`apply`), and have a message, a colour and an icon (`notice`, `tone`, `icon` on `LifecycleTransition`). The changed document only replaces the editor's one once the save succeeded.
+- The GCVE preview shows BCP-05-X-03 handling events as a timeline, top to bottom in time order (the form keeps the order they were entered in): each with its date, type, actor, description, the entities it involves, the events it refers to and its references as links.
+- `EditorRepository.lifecycleTransitions` also accepts a function: it gets the default Publish / Revert pair plus the profile's steps and returns the list to show, to remove, reorder or add steps.
+
+### Changed
+
+- **Reject** (CVE and GCVE) is now a step of those profiles: it sits after Publish / Revert to draft instead of at the end of the header, with its icon. A host that sets `lifecycleTransitions = []` still gets it; the function form can remove it. A reject the server refuses no longer leaves the editor's record rejected.
 
 ## [1.1.0] - 2026-12-07
 

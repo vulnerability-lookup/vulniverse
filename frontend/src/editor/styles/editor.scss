@@ -929,6 +929,36 @@
   // Editor components keep their styles here, not in <style> blocks:
   // only .ce.vue files get theirs into the custom element's shadow DOM,
   // so a <style> block elsewhere never applies in an embedding host.
+  // BCP-05-X-03 events in the GCVE preview: a line from top to bottom,
+  // one mark per event.
+  .gcve-timeline {
+    margin: 0 0 1rem 0.5rem;
+    padding: 0;
+    list-style: none;
+    border-left: 2px solid var(--bs-primary-border-subtle);
+  }
+
+  .gcve-timeline > li {
+    position: relative;
+    padding: 0 0 1rem 1.25rem;
+  }
+
+  .gcve-timeline > li:last-child {
+    padding-bottom: 0;
+  }
+
+  .gcve-timeline > li::before {
+    content: "";
+    position: absolute;
+    top: 0.2rem;
+    left: calc(-0.5rem - 1px);
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid var(--bs-primary);
+    border-radius: 50%;
+    background: var(--bs-body-bg);
+  }
+
   .preview-json-value,
   .extra-fields-preview {
     white-space: pre-wrap;
