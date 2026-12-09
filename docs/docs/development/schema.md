@@ -20,6 +20,8 @@ The Editor supports CVE, GCVE and OSV record editing. The relevant schemas are p
 
     These BCP extensions do not have official schemas, only generic field definitions on the corresponding website. Therefore custom schemas based on these generic field definitions were created in `schemas/extensions`. Which extensions are included in the generated GCVE profile, and whether each is `published` or still `draft`, is defined in `schemas/extensions/gcve/registry.json`.
 
+In the Preview, an extension in the registry is shown as its fields, labelled from its schema. X-01 to X-05 have views of their own instead, in `frontend/src/editor/sections/preview/gcve/extensions/` (listed in its `index.ts`): a timeline for X-03 and X-04, a status line for X-05, and so on. A view shows the content an author or tool states, readably, and leaves out technical fields (hashes, raw values, IDs) and members it doesn't know: the Tree and Advanced JSON views show every field. A new extension needs no view; add one when its field list is hard to read.
+
 The `schemas/manifest.json` file contains the definitions of all available profiles which can be used to build the editor UI and their corresponding schema files. `currentProfiles` names the profile in use for each format (`cve`, `gcve`, `osv`). Each profile entry can define, among other things:
 
 - `kind` (`cve`, `gcve` or `osv`), `label` (the name shown in the UI) and `version`.

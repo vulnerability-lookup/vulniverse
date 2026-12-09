@@ -16,12 +16,13 @@ import SchemaValuePreview from
   "../common/SchemaValuePreview.vue";
 
 import {
-  formatDate,
   formatValue,
   formatValueJson,
   isComplexValue,
-  safeUrl,
 } from "../common/utils";
+
+import { EXTENSION_PREVIEWS } from "./extensions";
+import { anchorId } from "./extensions/values";
 
 
 defineProps<{
@@ -94,91 +95,6 @@ function unrecognizedExtensionsOf(
         in GCVE_EXTENSION_SCHEMAS
       ),
   );
-}
-
-
-const HANDLING_TIMELINE = "bcp-05-x-03";
-
-type TimelineEvent = Record<string, unknown>;
-
-function timelineOf(
-  extensionValue: unknown,
-): Record<string, unknown> | null {
-  const timeline = (extensionValue as { x_timeline?: unknown } | null)?.x_timeline;
-
-  return timeline && typeof timeline === "object" && !Array.isArray(timeline)
-    ? timeline as Record<string, unknown>
-    : null;
-}
-
-
-/*
- * X-03's events in time order (the form keeps the order they were
- * entered in); events without a readable timestamp come last.
- */
-function handlingEvents(
-  extensionId: string,
-  extensionValue: unknown,
-): TimelineEvent[] {
-  const events = extensionId === HANDLING_TIMELINE
-    ? timelineOf(extensionValue)?.events
-    : undefined;
-
-  if (!Array.isArray(events)) {
-    return [];
-  }
-
-  const time = (event: TimelineEvent) => {
-    const parsed = Date.parse(String(event.timestamp));
-
-    return Number.isNaN(parsed) ? Infinity : parsed;
-  };
-
-  return events
-    .filter((event): event is TimelineEvent => Boolean(event) && typeof event === "object")
-    .sort((a, b) => time(a) - time(b));
-}
-
-
-/*
- * An event's links to entities and other events, by name where the
- * timeline's entities have one: [label, names] pairs, empty ones left out.
- */
-function eventLinks(
-  event: TimelineEvent,
-  extensionValue: unknown,
-): Array<[string, string[]]> {
-  const entities = timelineOf(extensionValue)?.entities;
-  const names = new Map<unknown, unknown>(
-    Array.isArray(entities)
-      ? entities.map((entity) => [entity?.id, entity?.name ?? entity?.id])
-      : [],
-  );
-  const list = (value: unknown, named: boolean) => (Array.isArray(value) ? value : [])
-    .map((id) => String(named ? names.get(id) ?? id : id));
-
-  return ([
-    ["By", list(event.actorRefs, true)],
-    ["To", list(event.recipientRefs, true)],
-    ["Refers to", list(event.referencedEvents, false)],
-  ] as Array<[string, string[]]>).filter(([, ids]) => ids.length);
-}
-
-
-// The extension as the generic preview shows it: X-03 without the
-// events the timeline above already lists. null: nothing left to show.
-function remainderOf(
-  extensionId: string,
-  extensionValue: unknown,
-): unknown {
-  if (!handlingEvents(extensionId, extensionValue).length) {
-    return extensionValue;
-  }
-
-  const rest = { ...timelineOf(extensionValue) };
-  delete rest.events;
-
-  return Object.keys(rest).length ? { x_timeline: rest } : null;
 }
 
 
@@ -421,67 +337,23 @@ function pathLabel(
           </div>
 
           <div class="card-body">
-            <ol
-              v-if="handlingEvents(extensionId, extensionValue).length"
-              class="gcve-timeline small"
-            >
-              <li
-                v-for="(event, eventIndex) in handlingEvents(extensionId, extensionValue)"
-                :key="eventIndex"
-              >
-                <div class="text-secondary">
-                  {{ formatDate(event.timestamp) ?? event.timestamp }}
-                </div>
-
-                <div>
-                  <span class="fw-semibold">{{ event.type }}</span>{{
-                    event.actor ? ` (${event.actor})` : ""
-                  }}
-                </div>
-
-                <div v-if="event.description">
-                  {{ event.description }}
-                </div>
-
-                <div
-                  v-for="[label, ids] in eventLinks(event, extensionValue)"
-                  :key="label"
-                  class="text-secondary"
-                >
-                  {{ label }}: {{ ids.join(", ") }}
-                </div>
-
-                <ul
-                  v-if="Array.isArray(event.references) && event.references.length"
-                  class="mb-0 ps-3"
-                >
-                  <li
-                    v-for="reference in event.references"
-                    :key="String(reference)"
-                  >
-                    <a
-                      v-if="safeUrl(reference)"
-                      :href="safeUrl(reference)"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >{{ reference }}</a>
-                    <template v-else>
-                      {{ reference }}
-                    </template>
-                  </li>
-                </ul>
-              </li>
-            </ol>
+            <component
+              :is="EXTENSION_PREVIEWS[extensionId]"
+              v-if="EXTENSION_PREVIEWS[extensionId]"
+              :value="extensionValue"
+              :entry="extension"
+              :anchor-prefix="anchorId('gcve', pathLabel(occurrence.path), String(index))"
+            />
 
             <SchemaValuePreview
-              v-if="remainderOf(extensionId, extensionValue) !== null"
+              v-else
               :schema="
                 GCVE_EXTENSION_SCHEMAS[
                   extensionId
                 ]
               "
               :value="
-                remainderOf(extensionId, extensionValue)
+                extensionValue
               "
               unwrap-single-key
             />
