@@ -235,21 +235,15 @@ export function useEditorExtensions(
         ),
     );
 
-  // The active profile, or undefined while it's unknown: that is
-  // reported through the error event, not thrown here.
-  const knownProfile =
-    computed(() =>
-      state.profiles.value.has(state.profile.value ?? DEFAULT_PROFILE_ID)
-        ? activeProfile.value
-        : undefined,
-    );
-
   const visibleLifecycleTransitions =
     computed(() =>
       resolveLifecycleTransitions(
         repository.value?.lifecycleTransitions,
-        knownProfile.value?.lifecycleTransitions,
-        knownProfile.value?.replacesDefaultTransitions,
+        // An unknown profile is reported through the error event, not
+        // thrown here: it just brings no steps of its own.
+        state.profiles.value.has(state.profile.value ?? DEFAULT_PROFILE_ID)
+          ? activeProfile.value.lifecycleTransitions
+          : [],
       ).filter(
         (transition) =>
           transition.isVisible?.(
@@ -312,7 +306,6 @@ export function useEditorExtensions(
 
     visibleActions,
     visibleLifecycleTransitions,
-    knownProfile,
 
     runAction,
   };
