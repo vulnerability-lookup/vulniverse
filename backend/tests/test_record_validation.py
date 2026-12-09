@@ -518,3 +518,101 @@ def test_x05_invalid_states_fail(state: dict[str, Any]) -> None:
     record = minimal_gcve_record(extensions={"bcp-05-x-05": {"x_state": state}})
 
     assert validate_record(record, "gcve-bcp-05-1.7") != []
+
+
+def x02_provenance(**changes: Any) -> dict[str, Any]:
+    """The example from the BCP-05-X-02 spec (Patch2Vuln repository)."""
+    provenance: dict[str, Any] = {
+        "generator": "patch2vuln.py",
+        "generatedAt": "2026-09-06T12:00:00Z",
+        "model": "qwen3.8:27b",
+        "source": "security-fix.patch",
+        "patchSha256": "0" * 64,
+        "patchTruncated": False,
+        "commit": "0123456789abcdef",
+        "subject": "Fix authorization check",
+        "patches": [
+            {
+                "source": "security-fix.patch",
+                "sourceUrl": None,
+                "patchSha256": "0" * 64,
+                "commit": "0123456789abcdef",
+                "subject": "Fix authorization check",
+            }
+        ],
+        "confidence": "medium",
+        "assumptions": [],
+        "fixSummary": "The fix enforces authorization before the operation.",
+        "patchSummary": "The patch adds an authorization check.",
+        "credits": [],
+        "cvssRationale": "The vulnerable operation requires a low-privileged account.",
+        "weaknessRationale": [
+            {"cweId": "CWE-862", "rationale": "The patch adds a missing check."}
+        ],
+        "capecRationale": [],
+        "draft": True,
+    }
+    provenance.update(changes)
+    return provenance
+
+
+def x02_errors(provenance: dict[str, Any]) -> list[dict[str, Any]]:
+    record = minimal_gcve_record(
+        extensions={"bcp-05-x-02": {"x_patch2vuln": provenance}}
+    )
+    return validate_record(record, "gcve-bcp-05-1.7")
+
+
+def test_x02_spec_example_passes() -> None:
+    assert x02_errors(x02_provenance()) == []
+
+
+def test_x02_reviewed_output_without_draft_passes() -> None:
+    provenance = x02_provenance()
+    del provenance["draft"]
+
+    assert x02_errors(provenance) == []
+
+
+def test_x02_cpe_review_and_retrieval_time_pass() -> None:
+    provenance = x02_provenance(
+        cpeReview=[
+            {
+                "cpe": "cpe:2.3:a:example:widget:*:*:*:*:*:*:*:*",
+                "api": "https://vulnerability.circl.lu/api/cpe",
+                "status": "exact_match",
+                "matches": [
+                    {
+                        "cpe_uri": "cpe:2.3:a:example:widget",
+                        "deprecated": False,
+                        "deprecated_by": [],
+                    }
+                ],
+                "searchTruncated": False,
+            },
+            {
+                "cpe": "cpe:2.3:a:example:other",
+                "api": "x",
+                "status": "unavailable",
+                "error": "timeout",
+            },
+        ]
+    )
+    provenance["patches"][0]["retrievedAt"] = "2026-11-04T10:00:00Z"
+
+    assert x02_errors(provenance) == []
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"patches": [{"source": "a.patch"}]},
+        {"patches": [{"source": "a.patch", "patchSha256": "ABC"}]},
+        {"cpeReview": [{"cpe": "cpe:2.3:a:x", "api": "x", "status": "maybe"}]},
+        {"cpeReview": [{"cpe": "cpe:2.3:a:x", "status": "not_found"}]},
+        {"draft": "yes"},
+        {"draft": False},
+    ],
+)
+def test_x02_invalid_provenance_fails(changes: dict[str, Any]) -> None:
+    assert x02_errors(x02_provenance(**changes)) != []

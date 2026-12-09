@@ -220,6 +220,21 @@
     "type": "boolean"
   },
   {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-02.x_patch2vuln.patches[].source",
+    "title": null,
+    "type": "string"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-02.x_patch2vuln.patches[].patchSha256",
+    "title": null,
+    "type": "string"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-02.x_patch2vuln.patches[].retrievedAt",
+    "title": null,
+    "type": "string"
+  },
+  {
     "path": "database_specific.x_gcve[].extensions.bcp-05-x-02.x_patch2vuln.confidence",
     "title": null,
     "type": "string"
@@ -271,6 +286,46 @@
   },
   {
     "path": "database_specific.x_gcve[].extensions.bcp-05-x-02.x_patch2vuln.capecRationale[].rationale",
+    "title": null,
+    "type": "string"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-02.x_patch2vuln.cpeReview[].cpe",
+    "title": null,
+    "type": "string"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-02.x_patch2vuln.cpeReview[].api",
+    "title": null,
+    "type": "string"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-02.x_patch2vuln.cpeReview[].status",
+    "title": null,
+    "type": "string"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-02.x_patch2vuln.cpeReview[].matches[].cpe_uri",
+    "title": null,
+    "type": "string"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-02.x_patch2vuln.cpeReview[].matches[].deprecated",
+    "title": null,
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-02.x_patch2vuln.cpeReview[].exactSearchTruncated",
+    "title": null,
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-02.x_patch2vuln.cpeReview[].searchTruncated",
+    "title": null,
+    "type": "boolean"
+  },
+  {
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-02.x_patch2vuln.cpeReview[].error",
     "title": null,
     "type": "string"
   },

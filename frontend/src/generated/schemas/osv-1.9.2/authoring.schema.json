@@ -767,8 +767,8 @@
                     "additionalProperties": true
                   },
                   "bcp-05-x-02": {
-                    "title": "GCVE BCP-05-X-02",
-                    "description": "Vulniverse JSON Schema derived from GCVE BCP-05-X-02 v1.0.",
+                    "title": "GCVE BCP-05-X-02 Patch-to-Vulnerability Generation Provenance",
+                    "description": "Vulniverse JSON Schema derived from GCVE BCP-05-X-02 v1.0, as in the Patch2Vuln repository (gcve-bcp-05-x-02.md, 2026-11-04), which extends the version on gcve.eu.",
                     "type": "object",
                     "properties": {
                       "x_patch2vuln": {
@@ -806,6 +806,50 @@
                               "null"
                             ]
                           },
+                          "patches": {
+                            "type": "array",
+                            "description": "Ordered patch-set members; all concern the same vulnerability.",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "source": {
+                                  "type": "string"
+                                },
+                                "sourceUrl": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "format": "uri"
+                                },
+                                "patchSha256": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{64}$"
+                                },
+                                "commit": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "subject": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "retrievedAt": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                }
+                              },
+                              "required": [
+                                "source",
+                                "patchSha256"
+                              ],
+                              "additionalProperties": true
+                            }
+                          },
                           "confidence": {
                             "type": "string",
                             "enum": [
@@ -832,7 +876,6 @@
                           },
                           "credits": {
                             "type": "array",
-                            "minItems": 1,
                             "items": {
                               "type": "object",
                               "properties": {
@@ -874,7 +917,6 @@
                           },
                           "weaknessRationale": {
                             "type": "array",
-                            "minItems": 1,
                             "items": {
                               "type": "object",
                               "properties": {
@@ -897,7 +939,6 @@
                           },
                           "capecRationale": {
                             "type": "array",
-                            "minItems": 1,
                             "items": {
                               "type": "object",
                               "properties": {
@@ -918,8 +959,67 @@
                               "additionalProperties": true
                             }
                           },
+                          "cpeReview": {
+                            "type": "array",
+                            "description": "Catalogue review of the inferred CPE names; it does not establish affected versions or change the generated CPEs.",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "cpe": {
+                                  "type": "string"
+                                },
+                                "api": {
+                                  "type": "string"
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "exact_match",
+                                    "deprecated",
+                                    "product_match",
+                                    "not_found",
+                                    "inconclusive",
+                                    "unavailable"
+                                  ]
+                                },
+                                "matches": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "cpe_uri": {
+                                        "type": "string"
+                                      },
+                                      "deprecated": {
+                                        "type": "boolean"
+                                      },
+                                      "deprecated_by": {}
+                                    },
+                                    "additionalProperties": true
+                                  }
+                                },
+                                "exactSearchTruncated": {
+                                  "type": "boolean"
+                                },
+                                "searchTruncated": {
+                                  "type": "boolean"
+                                },
+                                "error": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "cpe",
+                                "api",
+                                "status"
+                              ],
+                              "additionalProperties": true
+                            }
+                          },
                           "draft": {
-                            "type": "boolean"
+                            "type": "boolean",
+                            "const": true,
+                            "description": "true while the generated information still needs publication review; omitted after review."
                           }
                         },
                         "required": [
@@ -935,8 +1035,7 @@
                           "credits",
                           "cvssRationale",
                           "weaknessRationale",
-                          "capecRationale",
-                          "draft"
+                          "capecRationale"
                         ],
                         "additionalProperties": true
                       }

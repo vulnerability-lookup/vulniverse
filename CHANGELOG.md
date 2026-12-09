@@ -26,6 +26,10 @@ incompatibly in a new major version.
 
 ## [1.1.0] - 2026-12-07
 
+### Fixed
+
+- The GCVE BCP-05-X-02 (Patch2Vuln provenance) schema follows the extension's current text in the Patch2Vuln repository, which extends the version on gcve.eu without a new version number. Patch2Vuln output no longer fails validation for empty `credits`, `weaknessRationale` or `capecRationale` lists (the spec's own example has them), or for a missing `draft`, which the spec says to omit once the output has been reviewed; `draft` is now `true` or absent, as the spec requires, and in the form "Not set" removes it (a true-only field no longer offers "False"). The new optional members `patches` (with `retrievedAt`) and `cpeReview` are checked and editable in the form.
+
 ### Upgrading from 1.0.0
 
 - **Servers:** back up the database and run the migrations (`flask --app vulniverse_api db upgrade`) for the Patch2Vuln batches.
