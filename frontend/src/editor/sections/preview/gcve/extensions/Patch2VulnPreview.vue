@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
+import { ssvcDecisions } from "../../common/ssvc";
+import SsvcPreview from "../../common/SsvcPreview.vue";
 import { formatDate, safeUrl } from "../../common/utils";
 import { arr, obj, str, strings } from "./values";
 
@@ -50,14 +52,7 @@ function patchLink(patch: Record<string, unknown>): string | undefined {
   return safeUrl(patch.sourceUrl) ?? safeUrl(patch.source);
 }
 
-// SSVC decision points: [{ "Exploitation": "none" }, …].
-const ssvc = computed(() => {
-  const assessment = obj(provenance.value.ssvc);
-  const points = arr(assessment.options).flatMap((option) => Object.entries(obj(option)))
-    .map(([point, value]) => `${point}: ${str(value)}`);
-
-  return points.length ? { role: str(assessment.role), points } : null;
-});
+const ssvc = computed(() => ssvcDecisions(provenance.value.ssvc));
 
 const CPE_STATUS_CLASSES: Record<string, string> = {
   exact_match: "text-bg-success",
@@ -146,16 +141,9 @@ const hasProvenance = computed(() => hasPatches.value || cpeReview.value.length 
       >
         <span class="fw-semibold">CVSS: </span>{{ str(provenance.cvssRationale) }}
       </p>
-      <div
-        v-if="ssvc"
-        class="d-flex flex-wrap align-items-center gap-1"
-      >
-        <span class="fw-semibold me-1">SSVC{{ ssvc.role ? ` (${ssvc.role})` : "" }}: </span>
-        <span
-          v-for="point in ssvc.points"
-          :key="point"
-          class="badge bg-body-tertiary text-body border fw-normal"
-        >{{ point }}</span>
+      <div v-if="ssvc">
+        <span class="fw-semibold">SSVC: </span>
+        <SsvcPreview :decisions="ssvc" />
       </div>
     </section>
 

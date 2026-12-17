@@ -22,6 +22,14 @@ incompatibly in a new major version.
 
 ### Changed
 
+- The preview reads more like a record and less like its JSON:
+  - CVE metrics: SSVC decision points as badges (as in the X-02 view), a CISA KEV entry as "In CISA's Known Exploited Vulnerabilities catalog since …" with a link, other metric types as "key: value" text instead of raw JSON.
+  - CVE references show their complete URL, with the reference's name after it; the name used to replace the URL.
+  - Colour where a value is a signal, always next to its text: CVSS scores as severity badges (critical red, high light red, medium yellow, low blue), KEV in red, SSVC values that raise priority (exploitation active in red; PoC, automatable, total impact in orange-yellow), version status and CPE matches (affected / vulnerable red, unaffected green), and a rejected record's state in red.
+  - CWE and CAPEC IDs aren't repeated when the description starts with them ("CWE-502: Deserialization of Untrusted Data").
+  - Version ranges in words: "before 4.1.0", "from 2.0, before 2.15.0" (CVE); "from the first version, fixed in 2.15.0" (OSV).
+  - OSV details are rendered as Markdown (sanitized like supporting media), and OSV severities show the CVSS score computed from the vector.
+  - The GCVE card is titled "Identifiers and extensions" with where it sits ("in the CNA container") instead of its JSON path, and X-01's card names the extension.
 - **Reject** (CVE and GCVE) is now a step of those profiles: it sits after Publish / Revert to draft instead of at the end of the header, with its icon. A host that sets `lifecycleTransitions = []` still gets it; the function form can remove it. A reject the server refuses no longer leaves the editor's record rejected.
 
 ## [1.1.0] - 2026-12-07

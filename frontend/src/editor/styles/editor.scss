@@ -1222,7 +1222,8 @@
  * and code blocks/tables scroll horizontally instead of forcing the
  * whole page wider.
  */
-.supporting-media-html {
+.supporting-media-html,
+.markdown-text {
   img {
     max-width: 100%;
   }
@@ -1231,6 +1232,29 @@
   table {
     max-width: 100%;
     overflow-x: auto;
+  }
+}
+
+// Markdown from a record (OSV details): its headings stay below the
+// preview's own card titles, and the last block adds no gap.
+.markdown-text {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-top: 1rem;
+  }
+
+  > :first-child {
+    margin-top: 0;
+  }
+
+  > :last-child {
+    margin-bottom: 0;
   }
 }
 

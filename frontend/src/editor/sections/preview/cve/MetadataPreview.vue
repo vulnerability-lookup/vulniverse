@@ -44,7 +44,7 @@ defineProps<{
 
         <span
           v-if="state"
-          class="badge text-bg-secondary"
+          :class="['badge', state === 'REJECTED' ? 'text-bg-danger' : 'text-bg-secondary']"
         >
           {{ state }}
         </span>
