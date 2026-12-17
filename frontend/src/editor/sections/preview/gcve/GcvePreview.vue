@@ -21,6 +21,9 @@ import {
   isComplexValue,
 } from "../common/utils";
 
+import { EXTENSION_PREVIEWS } from "./extensions";
+import { anchorId } from "./extensions/values";
+
 
 defineProps<{
   occurrences:
@@ -110,6 +113,22 @@ function extensionTitle(
 }
 
 
+// Where the x_gcve list sits, in words: "in the CNA container".
+function locationLabel(
+  path: Array<
+    string | number
+  >,
+): string {
+  const [first, second, third] = path;
+
+  if (first === "containers" && second === "cna") return "in the CNA container";
+
+  if (first === "containers" && second === "adp" && typeof third === "number") return `in ADP container ${third + 1}`;
+
+  return path.length > 1 ? `in ${path.slice(0, -1).join(".")}` : "";
+}
+
+
 function pathLabel(
   path: Array<
     string | number
@@ -146,7 +165,7 @@ function pathLabel(
       </span>
 
       <span class="fw-semibold">
-        x_gcve
+        Identifiers and extensions
       </span>
 
       <span
@@ -155,9 +174,8 @@ function pathLabel(
           small
         "
       >
-        at
         {{
-          pathLabel(
+          locationLabel(
             occurrence.path
           )
         }}
@@ -334,7 +352,16 @@ function pathLabel(
           </div>
 
           <div class="card-body">
+            <component
+              :is="EXTENSION_PREVIEWS[extensionId]"
+              v-if="EXTENSION_PREVIEWS[extensionId]"
+              :value="extensionValue"
+              :entry="extension"
+              :anchor-prefix="anchorId('gcve', pathLabel(occurrence.path), String(index))"
+            />
+
             <SchemaValuePreview
+              v-else
               :schema="
                 GCVE_EXTENSION_SCHEMAS[
                   extensionId

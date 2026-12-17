@@ -1,5 +1,6 @@
 import {
   computed,
+  toRaw,
   watch,
 } from "vue";
 
@@ -14,6 +15,7 @@ import {
 import type {
   EditorDocument,
   EditorRepository,
+  LifecycleTransition,
 } from "../contracts";
 
 import type {
@@ -88,14 +90,6 @@ export function useEditorController(
       activeProfile.value.rejection?.isRejected(
         state.record.value,
       ) ?? false
-    );
-  });
-
-  const canReject = computed(() => {
-    return Boolean(
-      state.record.value
-        && activeProfile.value.rejection
-        && !isRejected.value,
     );
   });
 
@@ -233,11 +227,16 @@ export function useEditorController(
     saveOptions: {
       silent?: boolean;
       notice?: string;
+      // Saved instead of the editor's document; it only replaces the
+      // editor's one if the save succeeds (see runTransition).
+      document?: EditorDocument;
     } = {},
   ): Promise<string | null> {
+    const document = saveOptions.document ?? state.record.value;
+
     if (
       !repository.value ||
-      !state.record.value
+      !document
     ) {
       return null;
     }
@@ -251,10 +250,11 @@ export function useEditorController(
       state.profile.value ??
       DEFAULT_PROFILE_ID;
 
+    // A transition's document (saveOptions.document) is a change too.
     const record = plainCopy(
-      !state.identifier.value || state.dirty.value
-        ? withGenerator(state.record.value)
-        : state.record.value,
+      !state.identifier.value || state.dirty.value || saveOptions.document
+        ? withGenerator(document)
+        : document,
     );
 
     try {
@@ -347,27 +347,29 @@ export function useEditorController(
     }
   }
 
-  async function reject(
-    reason: string,
+  /**
+   * A lifecycle step: save a copy of the document changed by the
+   * transition's apply() (if any), with its target draft state. The
+   * editor's document stays untouched until the save succeeds.
+   */
+  async function runTransition(
+    transition: LifecycleTransition,
+    input?: unknown,
   ): Promise<void> {
     if (!state.record.value) {
       return;
     }
 
-    const rejection = activeProfile.value.rejection;
-
-    if (!rejection) {
-      throw new Error(
-        `Profile ${activeProfile.value.id} does not support rejection.`,
-      );
-    }
-
-    state.record.value = rejection.reject(
-      state.record.value,
-      reason,
+    const document = transition.apply?.(
+      structuredClone(toRaw(state.record.value)),
+      input,
+      new Date().toISOString(),
     );
 
-    await save(false, { notice: "Record rejected." });
+    await save(transition.targetIsDraft, {
+      document,
+      notice: transition.notice,
+    });
   }
 
   // The first repository loads the record a missing one held up (not in
@@ -458,13 +460,12 @@ export function useEditorController(
 
   return {
     isRejected,
-    canReject,
     canDelete,
 
     load,
     validate,
     save,
     remove,
-    reject,
+    runTransition,
   };
 }

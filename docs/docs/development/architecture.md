@@ -25,3 +25,38 @@ All types live in `frontend/src/editor/contracts.ts`.
 An `EditorPanel` is `{ id, label, icon?, component, isVisible? }`: a Vue component shown in the sidebar. An `EditorAction` is `{ id, label, icon?, options?, isVisible?, isEnabled?, run }`: a header button whose `run(context, option?)` does the work.
 
 The standalone app's adapter is `frontend/src/repositories/HttpRepository.ts`, which talks to the Flask API in `backend/src/vulniverse_api/api` under `/api/v1`. The in-browser demo (`/try`) uses `frontend/src/repositories/SandboxRepository.ts` instead, which keeps the record in memory and has no validation.
+
+## Record state
+
+Vulniverse keeps three kinds of state apart. When adding a feature that
+changes a record's state, decide which kind it is first.
+
+| Kind | Examples | Handled by |
+| --- | --- | --- |
+| **Vulniverse's own workflow** | Draft or published (`is_draft` on the record): a draft is visible to its organisation only and may be incomplete; a published record is readable by every user of the instance (by link) and must pass full validation. | The **Publish** and **Revert to draft** buttons (`DEFAULT_LIFECYCLE_TRANSITIONS` in `frontend/src/editor/core/lifecycle.ts`). The backend enforces it in `api/records.py` and `auth/organisations.py`. |
+| **State changes of the record format** | CVE/GCVE **Reject**: `cveMetadata.state` becomes `REJECTED`, with a rejected container and a reason. | A profile step: a `LifecycleTransition` in the profile's `lifecycleTransitions` (e.g. `rejectCveTransition` in `profiles/cve-common.ts`), with an optional dialog and an `apply(record, input, now)` that rewrites the document. |
+| **State the author states in the record** | GCVE BCP-05-X-05 (publication status, visibility, maturity, embargo, handling); in CSAF, TLP and the sharing group. | Ordinary form fields. Vulniverse neither writes nor reads them. |
+
+The editor has no separate visibility or maturity control. Vulniverse
+can't enforce who sees a record at its target (Vulnerability-Lookup, the
+CVE Program), so it doesn't claim to: X-05 in a Vulniverse record states
+the *intended* state at the target, filled in by the author. The host
+that publishes the record is expected to write the real state there.
+
+Sending a record to the CVE Program or Vulnerability-Lookup is separate
+again: the Publication panel (`api/publish.py`), which doesn't change
+`is_draft`.
+
+**When is something a profile step?** When the change is more than
+setting one field: several fields must change together, values are
+generated (dates, revision entries), the structure changes, or the user
+must give input. Rejecting a CVE record is one. A value the author
+simply picks, like X-05's maturity, stays a form field. The same idea
+can be either, depending on the format: CSAF's maturity
+(`tracking.status`) needs a version, a revision entry and dates, so it
+would be a step there.
+
+An embedding host with its own state (e.g. Vulnerability-Lookup's
+private records) changes the buttons with `EditorRepository.lifecycleTransitions`
+(see [The repository](../embedding/repository.md#draft-and-publish-buttons));
+the profile's steps, such as Reject, are kept.

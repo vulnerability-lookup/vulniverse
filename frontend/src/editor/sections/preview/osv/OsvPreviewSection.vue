@@ -12,6 +12,11 @@ import {
   safeUrl,
 } from "../common/utils";
 
+import { cvssScore } from "../common/cvss-score";
+import { severityClass } from "../common/tones";
+import { markdownToHtml } from "../cve/supporting-media";
+import { rangeEventLabel, severityTypeLabel } from "./labels";
+
 import MetadataPreview from
   "../cve/MetadataPreview.vue";
 
@@ -140,13 +145,24 @@ const affected =
           // Each OSV event object holds exactly one of these keys.
           events: list(range.events).flatMap((event) =>
             Object.entries(event).map(
-              ([kind, value]) => `${kind.replace("_", " ")} ${String(value)}`,
+              ([kind, value]) => rangeEventLabel(kind, value),
             ),
           ),
         })),
       };
     });
   });
+
+// OSV stores only the vector; the score is computed from it.
+function describeSeverity(entry: AnyRecord) {
+  const score = text(entry.score);
+  const calculated = score.startsWith("CVSS:") || text(entry.type) === "CVSS_V2" ? cvssScore(score) : undefined;
+
+  return { label: severityTypeLabel(text(entry.type), score), score, calculated };
+}
+
+const detailsHtml =
+  computed(() => markdownToHtml(text(record.value.details)));
 </script>
 
 
@@ -188,13 +204,12 @@ const affected =
           {{ text(record.summary) }}
         </h3>
 
-        <p
+        <!-- OSV's details are Markdown; sanitized in markdownToHtml. -->
+        <div
           v-if="text(record.details)"
-          class="mb-0"
-          style="white-space: pre-wrap"
-        >
-          {{ text(record.details) }}
-        </p>
+          class="markdown-text"
+          v-html="detailsHtml"
+        />
       </div>
     </div>
 
@@ -244,8 +259,14 @@ const affected =
                 v-for="(entry, index) in severity"
                 :key="index"
               >
-                <strong>{{ text(entry.type) }}</strong>
-                <code class="ms-2">{{ text(entry.score) }}</code>
+                <span class="badge text-bg-secondary me-2">{{ describeSeverity(entry).label }}</span>
+                <span
+                  v-if="describeSeverity(entry).calculated"
+                  :class="['badge me-2', severityClass(describeSeverity(entry).calculated!.severity)]"
+                >{{ describeSeverity(entry).calculated!.score.toFixed(1) }}{{
+                  describeSeverity(entry).calculated!.severity ? ` ${describeSeverity(entry).calculated!.severity}` : ""
+                }}</span>
+                <code>{{ describeSeverity(entry).score }}</code>
               </div>
             </dd>
           </template>
@@ -290,8 +311,9 @@ const affected =
               v-for="(range, rangeIndex) in entry.ranges"
               :key="rangeIndex"
             >
-              <span class="text-secondary">{{ range.type }}</span>
-              <span v-if="range.repo"> ({{ range.repo }})</span>:
+              <template v-if="range.type === 'GIT'">
+                <span class="text-secondary">Git commits</span><span v-if="range.repo"> ({{ range.repo }})</span>:
+              </template>
               {{ range.events.join(", ") || "no events" }}
             </li>
 
@@ -304,8 +326,14 @@ const affected =
               v-for="(entrySeverity, severityIndex) in entry.severity"
               :key="`s${severityIndex}`"
             >
-              <span class="text-secondary">{{ text(entrySeverity.type) }}</span>:
-              <code>{{ text(entrySeverity.score) }}</code>
+              <span class="text-secondary">{{ describeSeverity(entrySeverity).label }}: </span>
+              <span
+                v-if="describeSeverity(entrySeverity).calculated"
+                :class="['badge me-1', severityClass(describeSeverity(entrySeverity).calculated!.severity)]"
+              >{{ describeSeverity(entrySeverity).calculated!.score.toFixed(1) }}{{
+                describeSeverity(entrySeverity).calculated!.severity ? ` ${describeSeverity(entrySeverity).calculated!.severity}` : ""
+              }}</span>
+              <code>{{ describeSeverity(entrySeverity).score }}</code>
             </li>
           </ul>
         </div>
