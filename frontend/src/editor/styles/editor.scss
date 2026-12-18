@@ -1056,6 +1056,16 @@
     overflow: hidden;
   }
 
+  // BCP-05-X-06 embedded patch content: one Base64 blob that can be
+  // megabytes, so it scrolls in a capped box instead of growing.
+  .control > .wrapper .text-area[id$="/contentBase64-input"] {
+    max-height: 12rem;
+    overflow-y: auto;
+    font-family: var(--bs-font-monospace);
+    font-size: 0.8125rem;
+    word-break: break-all;
+  }
+
   // Read-only fields (e.g. dataType/dataVersion, set by the profile):
   // Bootstrap's disabled look, which the white background above hid.
   .control > .wrapper .input:disabled,

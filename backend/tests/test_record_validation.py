@@ -616,3 +616,61 @@ def test_x02_cpe_review_and_retrieval_time_pass() -> None:
 )
 def test_x02_invalid_provenance_fails(changes: dict[str, Any]) -> None:
     assert x02_errors(x02_provenance(**changes)) != []
+
+
+def x06_patch(**changes: Any) -> dict[str, Any]:
+    """A patch artifact in the shape of the BCP-05-X-06 spec example."""
+    patch: dict[str, Any] = {
+        "patchSha256": "0" * 64,
+        "sourceCommits": [
+            {"commitId": "a" * 40, "repositoryUrl": "https://git.example.com/project.git"},
+        ],
+        "referenceUrls": ["https://git.example.com/project/commit/" + "a" * 40],
+        "downloadUrls": ["https://downloads.example.net/fix.patch"],
+        "contentBase64": "ZGlmZgo=",
+        "sizeBytes": 5,
+        "fileName": "fix.patch",
+        "mediaType": "text/x-diff",
+        "capturedAt": "2026-12-03T10:00:00Z",
+        "license": "MIT",
+    }
+    patch.update(changes)
+    return patch
+
+
+def x06_errors(*patches: dict[str, Any]) -> list[Any]:
+    record = minimal_gcve_record(
+        extensions={"bcp-05-x-06": {"x_patchArtifacts": {"patches": list(patches)}}},
+    )
+    return validate_record(record, "gcve-bcp-05-1.7")
+
+
+def test_x06_valid_patches_pass() -> None:
+    assert x06_errors(x06_patch()) == []
+    # Digest only.
+    assert x06_errors({"patchSha256": "f" * 64}) == []
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"patchSha256": "A" * 64},
+        {"patchSha256": "a" * 40},
+        {"contentBase64": "ZGlmZgo"},
+        {"contentBase64": "ZGlm\nZgo="},
+        {"contentBase64": ""},
+        {"sizeBytes": 0},
+        {"fileName": "../fix.patch"},
+        {"fileName": ".."},
+        {"downloadUrls": ["ftp://downloads.example.net/fix.patch"]},
+        {"downloadUrls": ["https://user:secret@downloads.example.net/fix.patch"]},
+        {"referenceUrls": []},
+        {"sourceCommits": [{"repositoryUrl": "https://git.example.com/project.git"}]},
+    ],
+)
+def test_x06_invalid_patches_fail(changes: dict[str, Any]) -> None:
+    assert x06_errors(x06_patch(**changes)) != []
+
+
+def test_x06_needs_a_patch() -> None:
+    assert x06_errors() != []

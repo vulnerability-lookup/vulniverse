@@ -3,6 +3,7 @@ import type { Component } from "vue";
 import AggregatedTimelinePreview from "./AggregatedTimelinePreview.vue";
 import AiAnnotationsPreview from "./AiAnnotationsPreview.vue";
 import HandlingTimelinePreview from "./HandlingTimelinePreview.vue";
+import PatchArtifactsPreview from "./PatchArtifactsPreview.vue";
 import Patch2VulnPreview from "./Patch2VulnPreview.vue";
 import PublicationStatePreview from "./PublicationStatePreview.vue";
 
@@ -19,4 +20,5 @@ export const EXTENSION_PREVIEWS: Record<string, Component> = {
   "bcp-05-x-03": HandlingTimelinePreview,
   "bcp-05-x-04": AggregatedTimelinePreview,
   "bcp-05-x-05": PublicationStatePreview,
+  "bcp-05-x-06": PatchArtifactsPreview,
 };
