@@ -239,3 +239,132 @@ export function hasStatus(matrix: Matrix, id: string, filters?: ReadonlySet<Stat
       : filters.has("Not listed");
   });
 }
+
+
+// --- Editing a cell -------------------------------------------------------
+
+/** The statuses that exclude each other; Recommended goes with any. */
+export type ExclusiveGroup = Exclude<StatusGroup, "Recommended">;
+
+// Where a product goes when it gets a group it isn't in yet.
+const PLAIN_LISTS: Record<ExclusiveGroup, string> = {
+  "Affected": "known_affected",
+  "Fixed": "fixed",
+  "Not affected": "known_not_affected",
+  "Investigating": "under_investigation",
+  "Unknown": "unknown",
+};
+
+
+function editStatus(vulnerability: JsonObject, edit: (status: Record<string, unknown[]>) => void): void {
+  const status: Record<string, unknown[]> = {};
+
+  for (const [key, value] of Object.entries((vulnerability.product_status ?? {}) as JsonObject)) {
+    if (Array.isArray(value)) status[key] = [...value];
+  }
+  edit(status);
+
+  for (const key of Object.keys(status)) {
+    if (!status[key]!.length) delete status[key];
+  }
+  if (Object.keys(status).length) {
+    vulnerability.product_status = status;
+  } else {
+    delete vulnerability.product_status;
+  }
+}
+
+
+/**
+ * Gives the product `group` in the vulnerability, in place; null removes
+ * it from every list. A product already in a list of that group (e.g.
+ * first_affected for Affected) stays there; otherwise it goes into the
+ * group's plain list. Recommended is kept unless the product is removed.
+ */
+export function setCellStatus(vulnerability: JsonObject, id: string, group: ExclusiveGroup | null): void {
+  editStatus(vulnerability, (status) => {
+    const keep = GROUPS.find(([key, g]) => g === group && status[key]?.includes(id))?.[0];
+
+    for (const [key, g] of GROUPS) {
+      if (key !== keep && (group === null || g !== "Recommended")) {
+        status[key] = (status[key] ?? []).filter((value) => value !== id);
+      }
+    }
+    if (group && !keep) {
+      const key = PLAIN_LISTS[group];
+
+      status[key] = [...(status[key] ?? []), id];
+    }
+  });
+}
+
+
+export function toggleRecommended(vulnerability: JsonObject, id: string): void {
+  editStatus(vulnerability, (status) => {
+    const listed = status.recommended?.includes(id);
+
+    status.recommended = listed
+      ? status.recommended!.filter((value) => value !== id)
+      : [...(status.recommended ?? []), id];
+  });
+}
+
+
+// Remediation categories that contradict a status (mandatory test 6.1.36,
+// as backend/…/csaf_mandatory/status.py).
+const CONTRADICTING_REMEDIATIONS: Record<string, ExclusiveGroup[]> = {
+  workaround: ["Not affected", "Fixed"],
+  mitigation: ["Not affected", "Fixed"],
+  vendor_fix: ["Not affected", "Fixed"],
+  optional_patch: ["Affected"],
+  none_available: ["Not affected", "Fixed"],
+  fix_planned: ["Fixed"],
+  no_fix_planned: ["Fixed"],
+};
+
+
+/** Whether `item` names the product, directly or through a product group. */
+function names(advisory: JsonObject, item: JsonObject, id: string): boolean {
+  const ids = Array.isArray(item.product_ids) ? item.product_ids : [];
+  const groupIds = Array.isArray(item.group_ids) ? item.group_ids : [];
+  const groups = list((advisory.product_tree as JsonObject | undefined)?.product_groups);
+
+  return ids.includes(id) || groups.some((group) =>
+    groupIds.includes(group.group_id) && Array.isArray(group.product_ids) && group.product_ids.includes(id));
+}
+
+
+/**
+ * What else in the vulnerability the new status may need: remediations
+ * that contradict it (6.1.36), or in a VEX document the impact statement
+ * a "not affected" product requires (6.1.27.9). The matrix only changes
+ * the status; these are left to the author.
+ */
+export function statusHints(
+  advisory: JsonObject,
+  vulnerability: JsonObject,
+  id: string,
+  group: ExclusiveGroup,
+): string[] {
+  const hints: string[] = [];
+  const contradicting = list(vulnerability.remediations)
+    .filter((remediation) =>
+      CONTRADICTING_REMEDIATIONS[text(remediation.category)]?.includes(group) && names(advisory, remediation, id))
+    .map((remediation) => text(remediation.category));
+
+  if (contradicting.length) {
+    hints.push(`Its remediation ${[...new Set(contradicting)].join(", ")} contradicts ${group} (6.1.36).`);
+  }
+
+  const vex = (advisory.document as JsonObject | undefined)?.category === "csaf_vex";
+  const stated = [
+    ...list(vulnerability.flags),
+    ...list(vulnerability.threats).filter((threat) => threat.category === "impact"),
+  ].some((statement) => names(advisory, statement, id));
+
+  if (vex && group === "Not affected" && !stated) {
+    hints.push("A VEX document needs a flag or impact statement for it (6.1.27.9).");
+  }
+
+  return hints;
+}

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import {
   computed,
+  nextTick,
+  onBeforeUnmount,
   ref,
 } from "vue";
 
@@ -16,11 +18,15 @@ import {
   STATUS_FILTERS,
   buildMatrix,
   cellPath,
+  setCellStatus,
+  statusHints,
+  toggleRecommended,
   hasStatus,
   rowOf,
 } from "./matrix";
 
 import type {
+  ExclusiveGroup,
   MatrixCell,
   MatrixProduct,
   StatusFilter,
@@ -100,7 +106,134 @@ function cellTitle(cell: MatrixCell): string {
     ? `${cell.lists.join(", ")}${cell.contradicting ? " (contradicting)" : ""}`
     : "Not listed in this vulnerability";
 
-  return `${where}. Click to edit it in the vulnerability's product status.`;
+  return `${where}. Click to change it.`;
+}
+
+/*
+ * The cell menu: set the status, toggle Recommended, remove the product
+ * from the vulnerability, or show the cell in the editor. Fixed to the
+ * viewport, so the table's scrolling box doesn't clip it.
+ */
+const EXCLUSIVE: ExclusiveGroup[] = ["Affected", "Fixed", "Not affected", "Investigating", "Unknown"];
+
+interface Menu {
+  product: MatrixProduct;
+  vulnerability: number;
+  top: number;
+  left: number;
+  opener: HTMLElement;
+}
+
+const menu = ref<Menu | null>(null);
+const menuRef = ref<HTMLElement | null>(null);
+
+const menuCell = computed(() => menu.value ? cell(menu.value.product.id, menu.value.vulnerability) : null);
+
+function vulnerabilityObject(index: number): Record<string, unknown> | undefined {
+  const list = (props.context.record as Record<string, unknown>).vulnerabilities;
+
+  return Array.isArray(list) ? list[index] as Record<string, unknown> : undefined;
+}
+
+async function openMenu(product: MatrixProduct, vulnerability: number, event: MouseEvent): Promise<void> {
+  const opener = event.currentTarget as HTMLElement;
+  const box = opener.getBoundingClientRect();
+
+  menu.value = {
+    product,
+    vulnerability,
+    // Below the cell, or above it near the bottom of the window.
+    top: box.bottom + 300 > window.innerHeight ? Math.max(8, box.top - 300) : box.bottom + 2,
+    left: Math.min(box.left, window.innerWidth - 240),
+    opener,
+  };
+  await nextTick();
+  menuItems()[0]?.focus();
+}
+
+function closeMenu(returnFocus = true): void {
+  const opener = menu.value?.opener;
+
+  menu.value = null;
+  if (returnFocus) opener?.focus();
+}
+
+function menuItems(): HTMLElement[] {
+  return [...(menuRef.value?.querySelectorAll<HTMLElement>("[role^='menuitem']") ?? [])];
+}
+
+function onMenuKey(event: KeyboardEvent): void {
+  const items = menuItems();
+  // Inside the editor's shadow root, document.activeElement is its host.
+  const root = menuRef.value?.getRootNode() as Document | ShadowRoot | undefined;
+  const at = items.indexOf(root?.activeElement as HTMLElement);
+
+  if (event.key === "Escape") {
+    event.preventDefault();
+    closeMenu();
+  } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    const step = event.key === "ArrowDown" ? 1 : -1;
+
+    items[(at + step + items.length) % items.length]?.focus();
+  } else if (event.key === "Tab") {
+    closeMenu(false);
+  }
+}
+
+// composedPath: event.target is retargeted to the editor's host element.
+function onOutside(event: MouseEvent): void {
+  if (menu.value && menuRef.value && !event.composedPath().includes(menuRef.value)) {
+    closeMenu(false);
+  }
+}
+
+document.addEventListener("mousedown", onOutside);
+onBeforeUnmount(() => document.removeEventListener("mousedown", onOutside));
+
+function vulnerabilityLabel(index: number): string {
+  return matrix.value.vulnerabilities[index]?.label ?? `Vulnerability ${index + 1}`;
+}
+
+function choose(group: ExclusiveGroup | null): void {
+  if (!menu.value) return;
+
+  const { product, vulnerability: index } = menu.value;
+  const vulnerability = vulnerabilityObject(index);
+
+  if (vulnerability) {
+    setCellStatus(vulnerability, product.id, group);
+
+    // The cell and the unsaved-changes badge show the change; a notice
+    // only for what the matrix leaves to the author.
+    const hints = group ? statusHints(props.context.record as Record<string, unknown>, vulnerability, product.id, group) : [];
+
+    if (hints.length) {
+      editor.notice.value = [`${product.name} in ${vulnerabilityLabel(index)}:`, ...hints].join(" ");
+    }
+  }
+  closeMenu();
+}
+
+function chooseRecommended(): void {
+  if (!menu.value) return;
+
+  const { product, vulnerability: index } = menu.value;
+  const vulnerability = vulnerabilityObject(index);
+
+  if (vulnerability) {
+    toggleRecommended(vulnerability, product.id);
+  }
+  closeMenu();
+}
+
+function showCell(): void {
+  if (!menu.value) return;
+
+  const { product, vulnerability } = menu.value;
+
+  closeMenu(false);
+  reveal(cellPath(cell(product.id, vulnerability), vulnerability));
 }
 
 function reveal(path: string): void {
@@ -120,8 +253,8 @@ function showVulnerability(index: number): void {
       </h2>
 
       <p class="text-secondary">
-        The product status of each vulnerability. Click a vulnerability, a product
-        or a cell to edit it in the editor.
+        The product status of each vulnerability. Click a cell to change its
+        status; click a vulnerability or a product to show it in the editor.
       </p>
     </header>
 
@@ -332,7 +465,11 @@ function showVulnerability(index: number): void {
                 <button
                   type="button"
                   class="btn btn-link p-0 text-reset text-decoration-none matrix-link"
-                  @click="reveal(cellPath(cell(product.id, vulnerability.index), vulnerability.index))"
+                  aria-haspopup="menu"
+                  :aria-expanded="menu?.product.id === product.id && menu?.vulnerability === vulnerability.index"
+                  @click="product.undefined
+                    ? reveal(cellPath(cell(product.id, vulnerability.index), vulnerability.index))
+                    : openMenu(product, vulnerability.index, $event)"
                 >
                   <template v-if="cell(product.id, vulnerability.index).groups.length">
                     <span
@@ -375,7 +512,11 @@ function showVulnerability(index: number): void {
                 <button
                   type="button"
                   class="btn btn-link p-0 text-reset text-decoration-none matrix-link"
-                  @click="reveal(cellPath(cell(product.id, vulnerability.index), vulnerability.index))"
+                  aria-haspopup="menu"
+                  :aria-expanded="menu?.product.id === product.id && menu?.vulnerability === vulnerability.index"
+                  @click="product.undefined
+                    ? reveal(cellPath(cell(product.id, vulnerability.index), vulnerability.index))
+                    : openMenu(product, vulnerability.index, $event)"
                 >
                   <template v-if="cell(product.id, vulnerability.index).groups.length">
                     <span
@@ -396,6 +537,78 @@ function showVulnerability(index: number): void {
         </table>
       </div>
     </template>
+
+    <div
+      v-if="menu && menuCell"
+      ref="menuRef"
+      class="dropdown-menu show matrix-menu shadow"
+      role="menu"
+      :aria-label="`Status of ${menu.product.name} in ${vulnerabilityLabel(menu.vulnerability)}`"
+      :style="{ top: `${menu.top}px`, left: `${menu.left}px` }"
+      @keydown="onMenuKey"
+    >
+      <h6 class="dropdown-header text-truncate">
+        {{ vulnerabilityLabel(menu.vulnerability) }}
+      </h6>
+
+      <button
+        v-for="group in EXCLUSIVE"
+        :key="group"
+        type="button"
+        class="dropdown-item d-flex align-items-center gap-2"
+        role="menuitemradio"
+        :aria-checked="menuCell.groups.includes(group)"
+        @click="choose(group)"
+      >
+        <span
+          class="matrix-check"
+          aria-hidden="true"
+        >{{ menuCell.groups.includes(group) ? "✓" : "" }}</span>
+        <span
+          class="badge"
+          :class="TONES[group]"
+        >{{ group }}</span>
+      </button>
+
+      <div class="dropdown-divider" />
+
+      <button
+        type="button"
+        class="dropdown-item d-flex align-items-center gap-2"
+        role="menuitemcheckbox"
+        :aria-checked="menuCell.groups.includes('Recommended')"
+        @click="chooseRecommended"
+      >
+        <span
+          class="matrix-check"
+          aria-hidden="true"
+        >{{ menuCell.groups.includes("Recommended") ? "✓" : "" }}</span>
+        Recommended
+      </button>
+
+      <button
+        type="button"
+        class="dropdown-item d-flex align-items-center gap-2"
+        role="menuitem"
+        :disabled="!menuCell.lists.length"
+        @click="choose(null)"
+      >
+        <span class="matrix-check" />
+        Remove from this vulnerability
+      </button>
+
+      <div class="dropdown-divider" />
+
+      <button
+        type="button"
+        class="dropdown-item d-flex align-items-center gap-2"
+        role="menuitem"
+        @click="showCell"
+      >
+        <span class="matrix-check" />
+        Show in editor
+      </button>
+    </div>
   </section>
 </template>
 
@@ -425,6 +638,18 @@ function showVulnerability(index: number): void {
 }
 
 /* Product names can be long ("… as a component of …"): wrap them. */
+/* The cell menu floats over the page, outside the table's scrolling box. */
+.matrix-menu {
+  position: fixed;
+  z-index: 1060;
+  min-width: 14rem;
+}
+
+.matrix-check {
+  display: inline-block;
+  width: 1em;
+}
+
 /* Links that read as the table's own text, underlined on hover. */
 .matrix-link {
   font-size: inherit;

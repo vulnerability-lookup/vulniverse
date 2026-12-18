@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildMatrix, cellPath, hasStatus, rowOf } from "../matrix";
+import { buildMatrix, cellPath, hasStatus, rowOf, setCellStatus, statusHints, toggleRecommended } from "../matrix";
 
 const advisory = {
   product_tree: {
@@ -94,5 +94,69 @@ describe("buildMatrix", () => {
   it("links a cell to its first status list, or to the product status", () => {
     expect(cellPath(rowOf(matrix, "A2")[0]!, 0)).toBe("vulnerabilities.0.product_status.fixed");
     expect(cellPath(rowOf(matrix, "B1")[1]!, 1)).toBe("vulnerabilities.1.product_status");
+  });
+});
+
+describe("editing a cell", () => {
+  it("moves the product to the group's plain list and drops contradictions", () => {
+    const vulnerability = { product_status: { known_affected: ["A1"], fixed: ["A1", "A2"], recommended: ["A1"] } };
+
+    setCellStatus(vulnerability, "A1", "Not affected");
+
+    expect(vulnerability.product_status).toEqual({ fixed: ["A2"], recommended: ["A1"], known_not_affected: ["A1"] });
+  });
+
+  it("keeps a finer list of the same group", () => {
+    const vulnerability = { product_status: { first_affected: ["A1"], fixed: ["A1"] } };
+
+    setCellStatus(vulnerability, "A1", "Affected");
+
+    expect(vulnerability.product_status).toEqual({ first_affected: ["A1"] });
+  });
+
+  it("removes the product entirely, and the product status once empty", () => {
+    const vulnerability: Record<string, unknown> = { product_status: { fixed: ["A1"], recommended: ["A1"] } };
+
+    setCellStatus(vulnerability, "A1", null);
+
+    expect(vulnerability).toEqual({});
+  });
+
+  it("toggles Recommended on its own", () => {
+    const vulnerability = { product_status: { fixed: ["A1"] } };
+
+    toggleRecommended(vulnerability, "A1");
+    expect(vulnerability.product_status).toEqual({ fixed: ["A1"], recommended: ["A1"] });
+    toggleRecommended(vulnerability, "A1");
+    expect(vulnerability.product_status).toEqual({ fixed: ["A1"] });
+  });
+});
+
+describe("statusHints", () => {
+  const advisory = {
+    document: { category: "csaf_vex" },
+    product_tree: { product_groups: [{ group_id: "G1", product_ids: ["A1", "A2"] }] },
+  };
+
+  it("names remediations that contradict the status, also through groups (6.1.36)", () => {
+    const vulnerability = {
+      remediations: [{ category: "vendor_fix", group_ids: ["G1"] }, { category: "optional_patch", product_ids: ["A1"] }],
+      flags: [{ label: "component_not_present", product_ids: ["A1"] }],
+    };
+
+    expect(statusHints(advisory, vulnerability, "A1", "Fixed")).toEqual([
+      "Its remediation vendor_fix contradicts Fixed (6.1.36).",
+    ]);
+    expect(statusHints(advisory, vulnerability, "A1", "Affected")).toEqual([
+      "Its remediation optional_patch contradicts Affected (6.1.36).",
+    ]);
+  });
+
+  it("asks for an impact statement in VEX documents (6.1.27.9)", () => {
+    expect(statusHints(advisory, {}, "A2", "Not affected")).toEqual([
+      "A VEX document needs a flag or impact statement for it (6.1.27.9).",
+    ]);
+    expect(statusHints({ ...advisory, document: { category: "csaf_security_advisory" } }, {}, "A2", "Not affected"))
+      .toEqual([]);
   });
 });
