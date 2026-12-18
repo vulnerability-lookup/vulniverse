@@ -38,6 +38,7 @@ const draftEntries = ref<string[]>([]);
 const kind = ref<ReleaseKind>("initial");
 const status = ref<ReleaseStatus>("final");
 const summary = ref("");
+const isDraft = ref(false);
 
 const record = ref<EditorContext["record"]>({});
 const target = computed(() => releaseVersion(record.value, kind.value));
@@ -54,6 +55,7 @@ function open(
   context: EditorContext,
 ): Promise<ReleaseInput | null> {
   record.value = context.record;
+  isDraft.value = context.isDraft;
   const tracking = ((context.record.document ?? {}) as Record<string, any>).tracking ?? {}; // eslint-disable-line @typescript-eslint/no-explicit-any -- JSON document
 
   update.value = isReleased(context.record);
@@ -214,6 +216,14 @@ defineExpose({
             The draft entries {{ draftEntries.join(", ") }} in the revision
             history are replaced by one entry {{ target }}.
           </template>
+        </p>
+
+        <p
+          v-if="isDraft"
+          class="small text-secondary mt-2 mb-0"
+        >
+          This changes the advisory itself. It stays unpublished until you
+          publish it.
         </p>
 
         <div class="d-flex justify-content-end gap-2 mt-3">

@@ -3,17 +3,25 @@ import {
   ref,
 } from "vue";
 
+import type {
+  EditorContext,
+} from "../contracts";
+
 /*
  * The Reject transition's dialog (see TransitionDialog in contracts):
  * open() resolves with the trimmed reason, or null when cancelled.
  */
 const dialog = ref<HTMLDialogElement | null>(null);
 const reason = ref("");
+const isDraft = ref(false);
 
 let resolve: ((value: string | null) => void) | null = null;
 
-function open(): Promise<string | null> {
+function open(
+  context: EditorContext,
+): Promise<string | null> {
   reason.value = "";
+  isDraft.value = context.isDraft;
   dialog.value?.showModal();
 
   return new Promise((done) => {
@@ -73,6 +81,9 @@ defineExpose({
           Explain why this record is being rejected. This replaces
           the record's normal content with a rejection reason — it
           can't be undone by editing fields back in afterward.
+          <template v-if="isDraft">
+            The record stays unpublished until you publish it.
+          </template>
         </p>
 
         <label

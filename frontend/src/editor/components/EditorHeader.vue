@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 
 import UnsavedChanges from "./UnsavedChanges.vue";
 
@@ -12,7 +12,7 @@ import { displayIdentifier } from "../identifier";
 
 import type { LifecycleTransition } from "../contracts";
 
-defineProps<{
+const props = defineProps<{
   // The editor's theme is dark: the logo with light lettering.
   dark: boolean;
   canDelete: boolean;
@@ -34,6 +34,14 @@ defineProps<{
   }>;
   lifecycleTransitions: LifecycleTransition[];
 }>();
+
+// Steps that set isDraft (Publish, Revert to draft, a host's own) only
+// change where the record stands here; the others (Reject, Release…)
+// change the record itself. A divider keeps the two apart.
+const transitionGroups = computed(() => [
+  props.lifecycleTransitions.filter((transition) => transition.targetIsDraft !== undefined),
+  props.lifecycleTransitions.filter((transition) => transition.targetIsDraft === undefined),
+].filter((group) => group.length > 0));
 
 const emit = defineEmits<{
   reload: [];
@@ -201,28 +209,39 @@ function transitionButtonClass(
           Save
         </button>
 
-        <button
-          v-for="transition in lifecycleTransitions"
-          :key="transition.id"
-          type="button"
-          :class="transitionButtonClass(transition)"
-          :disabled="loading"
-          :title="transition.label"
-          @click="$emit('transition', transition)"
+        <template
+          v-for="(group, index) in transitionGroups"
+          :key="index"
         >
-          <svg
-            v-if="transition.icon"
-            class="editor-header-icon"
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
+          <div
+            v-if="index > 0"
+            class="vr d-none d-md-block"
             aria-hidden="true"
-          ><path :d="transition.icon" /></svg>
-          <span :class="{ 'editor-header-label': transition.icon }">{{ transition.label }}</span>
-        </button>
+          />
+
+          <button
+            v-for="transition in group"
+            :key="transition.id"
+            type="button"
+            :class="transitionButtonClass(transition)"
+            :disabled="loading"
+            :title="transition.label"
+            @click="$emit('transition', transition)"
+          >
+            <svg
+              v-if="transition.icon"
+              class="editor-header-icon"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            ><path :d="transition.icon" /></svg>
+            <span :class="{ 'editor-header-label': transition.icon }">{{ transition.label }}</span>
+          </button>
+        </template>
 
         <template v-if="actions.length">
           <div

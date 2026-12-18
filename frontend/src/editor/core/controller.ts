@@ -406,9 +406,17 @@ export function useEditorController(
       return;
     }
 
-    await save(transition.targetIsDraft ?? state.isDraft.value, {
+    const isDraft = transition.targetIsDraft ?? state.isDraft.value;
+
+    // A profile step leaves a draft unpublished: say so, as its notice
+    // could read like the record was published.
+    const notice = transition.notice && transition.targetIsDraft === undefined && isDraft
+      ? `${transition.notice} It stays unpublished until you publish it.`
+      : transition.notice;
+
+    await save(isDraft, {
       document,
-      notice: transition.notice,
+      notice,
     });
   }
 

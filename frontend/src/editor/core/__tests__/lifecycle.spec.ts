@@ -106,10 +106,11 @@ describe("runTransition", () => {
       return { identifier, record, profile, isDraft };
     });
 
-    await controller.runTransition({ ...step, targetIsDraft: undefined }, "first release");
+    await controller.runTransition({ ...step, targetIsDraft: undefined, notice: "Released." }, "first release");
 
     expect(sentIsDraft).toBe(true);
     expect(state.isDraft.value).toBe(true);
+    expect(state.notice.value).toBe("Released. It stays unpublished until you publish it.");
     expect(state.record.value).toMatchObject({ note: "first release" });
   });
 
