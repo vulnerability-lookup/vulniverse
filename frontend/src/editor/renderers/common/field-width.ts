@@ -54,7 +54,7 @@ export function fieldWidth(
     return "short";
   }
 
-  if (typeof schema.maxLength === "number" && schema.maxLength >= 4096) {
+  if ((typeof schema.maxLength === "number" && schema.maxLength >= 4096) || schema.format === "long-text") {
     return "full";
   }
 

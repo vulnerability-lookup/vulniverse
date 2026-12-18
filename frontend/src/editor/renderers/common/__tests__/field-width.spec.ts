@@ -27,6 +27,7 @@ describe("fieldWidth", () => {
     expect(fieldWidth({ type: "object", properties: {} })).toBe("full");
     expect(fieldWidth({ type: ["array", "null"] })).toBe("full");
     expect(fieldWidth({ type: "string", maxLength: 4096 })).toBe("full");
+    expect(fieldWidth({ type: "string", format: "long-text" })).toBe("full");
     expect(fieldWidth({ oneOf: [{ type: "string" }, { type: "number" }] })).toBe("full");
     expect(fieldWidth({ type: "string" }, { multi: true })).toBe("full");
     expect(fieldWidth({ type: "string", maxLength: 256 }, { wrap: true })).toBe("full");

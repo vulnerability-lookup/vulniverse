@@ -85,10 +85,14 @@ const isLongTextControl = and(
 
   schemaMatches(
     (schema) => (
-      typeof schema.maxLength
-        === "number"
-      && schema.maxLength
-        >= LONG_TEXT_MIN_LENGTH
+      (
+        typeof schema.maxLength
+          === "number"
+        && schema.maxLength
+          >= LONG_TEXT_MIN_LENGTH
+      )
+      // Our own schemas' explicit marker (see ArrayCardRenderer.vue).
+      || schema.format === "long-text"
     ),
   ),
 );
