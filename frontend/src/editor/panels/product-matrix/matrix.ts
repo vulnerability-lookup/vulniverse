@@ -334,6 +334,23 @@ function names(advisory: JsonObject, item: JsonObject, id: string): boolean {
 }
 
 
+const AFFECTED_LISTS = ["first_affected", "known_affected", "last_affected"];
+
+/**
+ * Recommended versions have a fix (the schema's description of the list),
+ * so a product both recommended and affected contradicts itself, though
+ * no mandatory test covers it: recommended is in none of 6.1.6's groups.
+ */
+export function recommendedHint(vulnerability: JsonObject, id: string): string | null {
+  const status = (vulnerability.product_status ?? {}) as Record<string, unknown>;
+  const listed = (key: string) => Array.isArray(status[key]) && (status[key] as unknown[]).includes(id);
+
+  return listed("recommended") && AFFECTED_LISTS.some(listed)
+    ? "It is recommended and affected, but recommended versions have a fix."
+    : null;
+}
+
+
 /**
  * What else in the vulnerability the new status may need: remediations
  * that contradict it (6.1.36), or in a VEX document the impact statement
@@ -347,6 +364,10 @@ export function statusHints(
   group: ExclusiveGroup,
 ): string[] {
   const hints: string[] = [];
+  const recommended = recommendedHint(vulnerability, id);
+
+  if (recommended) hints.push(recommended);
+
   const contradicting = list(vulnerability.remediations)
     .filter((remediation) =>
       CONTRADICTING_REMEDIATIONS[text(remediation.category)]?.includes(group) && names(advisory, remediation, id))

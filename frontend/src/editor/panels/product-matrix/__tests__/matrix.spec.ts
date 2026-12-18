@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { buildMatrix, cellPath, hasStatus, rowOf, setCellStatus, statusHints, toggleRecommended } from "../matrix";
+import {
+  buildMatrix, cellPath, hasStatus, recommendedHint, rowOf, setCellStatus, statusHints, toggleRecommended,
+} from "../matrix";
 
 const advisory = {
   product_tree: {
@@ -158,5 +160,17 @@ describe("statusHints", () => {
     ]);
     expect(statusHints({ ...advisory, document: { category: "csaf_security_advisory" } }, {}, "A2", "Not affected"))
       .toEqual([]);
+  });
+
+  it("notes a product both recommended and affected", () => {
+    const vulnerability = { product_status: { first_affected: ["A1"], recommended: ["A1"], fixed: ["A2"] } };
+
+    expect(recommendedHint(vulnerability, "A1")).toBe("It is recommended and affected, but recommended versions have a fix.");
+    expect(statusHints({}, vulnerability, "A1", "Affected")).toEqual([
+      "It is recommended and affected, but recommended versions have a fix.",
+    ]);
+
+    toggleRecommended(vulnerability, "A2");
+    expect(recommendedHint(vulnerability, "A2")).toBeNull();
   });
 });

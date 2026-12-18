@@ -18,6 +18,7 @@ import {
   STATUS_FILTERS,
   buildMatrix,
   cellPath,
+  recommendedHint,
   setCellStatus,
   statusHints,
   toggleRecommended,
@@ -223,6 +224,12 @@ function chooseRecommended(): void {
 
   if (vulnerability) {
     toggleRecommended(vulnerability, product.id);
+
+    const hint = recommendedHint(vulnerability, product.id);
+
+    if (hint) {
+      editor.notice.value = `${product.name} in ${vulnerabilityLabel(index)}: ${hint}`;
+    }
   }
   closeMenu();
 }
