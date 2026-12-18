@@ -9,7 +9,16 @@ from __future__ import annotations
 from collections.abc import Iterable, Iterator
 from typing import Any
 
-from .core import Issue, Path, get, group_members, mandatory, select, strings
+from .core import (
+    Issue,
+    Path,
+    defined_product_ids,
+    get,
+    group_members,
+    mandatory,
+    select,
+    strings,
+)
 
 _VEX_STATUSES = (
     "fixed",
@@ -270,9 +279,206 @@ def affected_products(document: dict[str, Any]) -> Iterator[Issue]:
             )
 
 
-# 6.1.27.13 (Corresponding Affected Products) is not implemented: the spec does
-# not define when two products are "corresponding versions" beyond a hint for
-# `installed_with` product paths.
+# --- 6.1.27.13 Corresponding Affected Products --------------------------------
+#
+# A port of the reference implementation, Secvisogram's csaf-validator-lib
+# (csaf_2_1/mandatoryTests/mandatoryTest_6_1_27_13.js, Apache-2.0, as of
+# commit b5b3b88). The spec text defines "corresponding" only through its
+# example (versions in the branch tree) and its note on `installed_with`;
+# the rest is the reference implementation's reading:
+#
+# - Branches: two products correspond if they have the same ancestor
+#   branches (category and name) and both are `product_version` or
+#   `product_version_range` leaves: versions of the same product, not a
+#   sibling product or architecture.
+# - `installed_with`: the product path leading to, but not including, the
+#   relationship corresponds to the product with it ("App with Hotfix" and
+#   "App"), and to the installed product ("Hotfix" and "App").
+# - Product paths: two paths correspond if they differ in exactly one
+#   component (the beginning or one subpath) and those two correspond.
+# - `first_fixed` counts as fixed, as `fixed` does.
+
+_VERSION_BRANCHES = {"product_version", "product_version_range"}
+
+# ((category, name) of every ancestor branch, the leaf branch's category)
+_Lineage = tuple[tuple[tuple[Any, Any], ...], Any]
+# (beginning_product_reference, ((category, next_product_reference), ...))
+_ProductPath = tuple[Any, tuple[tuple[Any, Any], ...]]
+
+
+def _branch_lineages(document: dict[str, Any]) -> dict[str, list[_Lineage]]:
+    lineages: dict[str, list[_Lineage]] = {}
+
+    def visit(branches: Any, ancestry: tuple[tuple[Any, Any], ...]) -> None:
+        for branch in branches if isinstance(branches, list) else []:
+            if not isinstance(branch, dict):
+                continue
+            product_id = get(branch, "product", "product_id")
+            if isinstance(product_id, str) and product_id:
+                lineages.setdefault(product_id, []).append(
+                    (ancestry, branch.get("category"))
+                )
+            visit(
+                branch.get("branches"),
+                (*ancestry, (branch.get("category"), branch.get("name"))),
+            )
+
+    visit(get(document, "product_tree", "branches"), ())
+    return lineages
+
+
+def _product_paths(document: dict[str, Any]) -> dict[str, _ProductPath]:
+    paths: dict[str, _ProductPath] = {}
+
+    for _, path in select(document, "$.product_tree.product_paths[*]"):
+        product_id = get(path, "full_product_name", "product_id")
+        if not isinstance(product_id, str) or not product_id:
+            continue
+        subpaths = path.get("subpaths")
+        paths[product_id] = (
+            path.get("beginning_product_reference"),
+            tuple(
+                (subpath.get("category"), subpath.get("next_product_reference"))
+                for subpath in (subpaths if isinstance(subpaths, list) else [])
+                if isinstance(subpath, dict)
+            ),
+        )
+
+    return paths
+
+
+class _Correspondence:
+    """Whether two product IDs are corresponding products (see above)."""
+
+    def __init__(self, document: dict[str, Any]) -> None:
+        self.lineages = _branch_lineages(document)
+        self.paths = _product_paths(document)
+
+    def _branch_versions(self, a: str, b: str) -> bool:
+        return any(
+            ancestry_a == ancestry_b
+            and leaf_a in _VERSION_BRANCHES
+            and leaf_b in _VERSION_BRANCHES
+            for ancestry_a, leaf_a in self.lineages.get(a, [])
+            for ancestry_b, leaf_b in self.lineages.get(b, [])
+        )
+
+    def _leading_path(self, path: _ProductPath, index: int) -> Any:
+        """The product of ``path`` up to, not including, subpath ``index``."""
+        beginning, subpaths = path
+        if index == 0:
+            return beginning
+        prefix = subpaths[:index]
+        return next(
+            (
+                product_id
+                for product_id, (other_beginning, other_subpaths) in self.paths.items()
+                if other_beginning == beginning and other_subpaths == prefix
+            ),
+            None,
+        )
+
+    def _installed_with_counterparts(self, product_id: str) -> list[Any]:
+        counterparts = []
+
+        own = self.paths.get(product_id)
+        if own is not None:
+            index = next(
+                (
+                    i
+                    for i, (category, _) in enumerate(own[1])
+                    if category == "installed_with"
+                ),
+                None,
+            )
+            if index is not None:
+                counterparts.append(self._leading_path(own, index))
+
+        for path in self.paths.values():
+            for index, (category, reference) in enumerate(path[1]):
+                if category == "installed_with" and reference == product_id:
+                    counterparts.append(self._leading_path(path, index))
+
+        return [counterpart for counterpart in counterparts if counterpart]
+
+    def corresponds(
+        self, a: Any, b: Any, visited: set[tuple[str, str]] | None = None
+    ) -> bool:
+        if not isinstance(a, str) or not isinstance(b, str) or not a or not b or a == b:
+            return False
+
+        # Guards against circular product paths, which 6.1.3 reports.
+        visited = set() if visited is None else visited
+        key = (a, b) if a < b else (b, a)
+        if key in visited:
+            return False
+        visited.add(key)
+
+        if self._branch_versions(a, b):
+            return True
+
+        for one, other in ((a, b), (b, a)):
+            for counterpart in self._installed_with_counterparts(one):
+                if counterpart == other or self.corresponds(
+                    counterpart, other, visited
+                ):
+                    return True
+
+        path_a, path_b = self.paths.get(a), self.paths.get(b)
+        if path_a is None or path_b is None or len(path_a[1]) != len(path_b[1]):
+            return False
+
+        difference = None
+        for index, ((category_a, next_a), (category_b, next_b)) in enumerate(
+            zip(path_a[1], path_b[1], strict=True)
+        ):
+            if category_a == category_b and next_a == next_b:
+                continue
+            if (
+                difference is None
+                and category_a == category_b
+                and self.corresponds(next_a, next_b, visited)
+            ):
+                difference = index
+                continue
+            return False
+
+        if path_a[0] == path_b[0]:
+            return difference is not None
+
+        return difference is None and self.corresponds(path_a[0], path_b[0], visited)
+
+
+@mandatory("6.1.27.13", "Corresponding Affected Products")
+def corresponding_affected_products(document: dict[str, Any]) -> Iterator[Issue]:
+    if not _category(document, "csaf_security_advisory"):
+        return
+
+    defined = defined_product_ids(document)
+    correspondence = _Correspondence(document)
+
+    for path, vulnerability in _vulnerabilities(document):
+        status = vulnerability.get("product_status")
+        if not isinstance(status, dict):
+            continue
+        affected = [
+            product_id
+            for _, product_id in strings(select(status, "$.known_affected[*]"))
+        ]
+
+        for group in ("fixed", "first_fixed"):
+            for at, product_id in strings(select(status, f"$.{group}[*]")):
+                # An undefined product is 6.1.1's to report.
+                if product_id not in defined:
+                    continue
+                if not any(
+                    correspondence.corresponds(product_id, other) for other in affected
+                ):
+                    yield Issue(
+                        (*path, "product_status", *at),
+                        f"no corresponding version of product `{product_id}` is "
+                        "listed as `known_affected` in the same vulnerability",
+                    )
 
 
 @mandatory("6.1.27.14", "Document Notes")
