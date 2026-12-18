@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { checkEmbeddedContent, decodeBase64, patchFieldsFromFile, patchReferenceUrls, safeFileName, sha256Hex } from "../patch-artifacts";
+import { checkEmbeddedContent, decodeBase64, isForgeCommitUrl, patchFieldsFromFile, patchReferenceUrls, safeFileName, sha256Hex } from "../patch-artifacts";
 
 describe("patch artifacts (BCP-05-X-06)", () => {
   it("hashes the bytes, not their Base64", async () => {
@@ -73,5 +73,23 @@ describe("patch artifacts (BCP-05-X-06)", () => {
     expect(safeFileName("a\u0000b:c", "x")).toBe("a_b_c");
     expect(safeFileName("..", "x")).toBe("x");
     expect(safeFileName(undefined, "x")).toBe("x");
+  });
+
+  it("offers fetching only for forge commit URLs", () => {
+    for (const url of [
+      "https://github.com/o/r/commit/abc1234",
+      "https://gitlab.com/g/sub/r/-/commit/abc1234",
+      "https://codeberg.org/o/r/commit/abc1234.patch",
+    ]) {
+      expect(isForgeCommitUrl(url)).toBe(true);
+    }
+    for (const url of [
+      "https://github.com/o/r/pull/1",
+      "https://example.com/o/r/commit/abc1234",
+      "https://github.com.evil.example/o/r/commit/abc1234",
+      "http://github.com/o/r/commit/abc1234",
+    ]) {
+      expect(isForgeCommitUrl(url)).toBe(false);
+    }
   });
 });

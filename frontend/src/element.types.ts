@@ -28,6 +28,7 @@ export type {
   EditorRepository,
   LifecycleTransition,
   LoadedRecord,
+  PatchArtifactFields,
   SeverityPrediction,
   TransitionDialog,
   ValidationError,

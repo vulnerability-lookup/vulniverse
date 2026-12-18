@@ -132,3 +132,11 @@ export function safeFileName(name: unknown, fallback: string): string {
 
   return cleaned && cleaned !== "." && cleaned !== ".." ? cleaned : fallback;
 }
+
+// shortcut: mirrors the backend's forge check (services/patch_fetch.py),
+// which stays authoritative; only decides where "fetch" is offered.
+const FORGE_COMMIT_URL = /^https:\/\/(github\.com|codeberg\.org)\/[\w.-]+\/[\w.-]+\/commit\/[0-9a-f]{7,64}|^https:\/\/gitlab\.com\/(?:[\w.-]+\/)+-\/commit\/[0-9a-f]{7,64}/i;
+
+export function isForgeCommitUrl(url: string): boolean {
+  return FORGE_COMMIT_URL.test(url);
+}

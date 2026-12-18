@@ -149,6 +149,7 @@ from . import (  # noqa: F401
     organisations,
     patch2vuln,
     patch2vuln_batches,
+    patch_artifacts,
     publish,
     records,
     reference_data,
