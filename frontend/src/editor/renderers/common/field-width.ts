@@ -9,6 +9,10 @@ const WIDTHS: readonly string[] = ["short", "medium", "full"];
 
 const SHORT_FORMATS = new Set(["date", "date-time", "time"]);
 
+// Our own formats with a renderer that needs the whole row: a text
+// area, or the X-06 digest with its file and reference helpers.
+const FULL_FORMATS = new Set(["long-text", "patch-file-sha256"]);
+
 // CVE marks UUIDs with a regex rather than format: "uuid".
 const UUID_PATTERN = /\{8\}-.*\{12\}/;
 
@@ -54,7 +58,7 @@ export function fieldWidth(
     return "short";
   }
 
-  if ((typeof schema.maxLength === "number" && schema.maxLength >= 4096) || schema.format === "long-text") {
+  if ((typeof schema.maxLength === "number" && schema.maxLength >= 4096) || FULL_FORMATS.has(schema.format ?? "")) {
     return "full";
   }
 
