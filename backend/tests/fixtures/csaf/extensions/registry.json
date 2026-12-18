@@ -1,0 +1,12 @@
+{
+  "https://raw.githubusercontent.com/oasis-tcs/csaf/refs/heads/master/csaf_2.1/test/extension/data/valid/documentation-11/documentation-11-content_1.0.0.json": {
+    "title": "CSAF test extension Documentation-11",
+    "content": "documentation-11/documentation-11-content_1.0.0.json",
+    "metadata": "documentation-11/documentation-11-metadata_1.0.0.json"
+  },
+  "https://raw.githubusercontent.com/oasis-tcs/csaf/refs/heads/master/csaf_2.1/test/extension/data/valid/documentation-12/documentation-12-content_1.0.0.json": {
+    "title": "CSAF test extension Documentation-12",
+    "content": "documentation-12/documentation-12-content_1.0.0.json",
+    "metadata": "documentation-12/documentation-12-metadata_1.0.0.json"
+  }
+}

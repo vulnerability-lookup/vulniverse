@@ -18,6 +18,7 @@ from typing import Any
 
 # Importing the test modules registers their tests.
 from . import (  # noqa: F401
+    extensions,
     involvement,
     metadata,
     product_tree,

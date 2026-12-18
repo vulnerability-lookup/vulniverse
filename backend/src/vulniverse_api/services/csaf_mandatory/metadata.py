@@ -10,11 +10,6 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
-from jsonschema import Draft202012Validator
-from referencing import Registry
-from referencing.jsonschema import DRAFT202012
-
-from ..profiles import SCHEMAS_ROOT
 from .core import Issue, get, mandatory, select, select_all, strings
 
 DATA = Path(__file__).parent / "data"
@@ -350,42 +345,3 @@ def license_text(document: dict[str, Any]) -> Iterator[Issue]:
             (*path, "category") if "category" in note else path,
             "license note must have category `legal_disclaimer`",
         )
-
-
-# --- 6.1.60.1 Extension Content Schema ------------------------------------------
-
-_EXTENSION_PATHS = (
-    "$.document.x_extensions[*]",
-    "$.product_tree..branches[*].product.x_extensions[*]",
-    "$.product_tree.full_product_names[*].x_extensions[*]",
-    "$.product_tree.product_paths[*].full_product_name.x_extensions[*]",
-    "$.vulnerabilities[*].metrics[*].content.x_extensions[*]",
-    "$.vulnerabilities[*].x_extensions[*]",
-    "$.x_extensions[*]",
-)
-_SCHEMA_URL = "https://docs.oasis-open.org/csaf/csaf/v2.1/schema/"
-
-
-@cache
-def _extension_content_validator() -> Draft202012Validator:
-    folder = SCHEMAS_ROOT / "upstream" / "csaf" / "2.1" / "json_schema"
-    schemas = {
-        name: json.loads((folder / name).read_text(encoding="utf-8"))
-        for name in ("extension-content.json", "extension-metaschema.json")
-    }
-    registry: Registry[Any] = Registry().with_resources(
-        (_SCHEMA_URL + name, DRAFT202012.create_resource(schema))
-        for name, schema in schemas.items()
-    )
-    return Draft202012Validator(schemas["extension-content.json"], registry=registry)
-
-
-@mandatory("6.1.60.1", "Content Schema")
-def extension_content_schema(document: dict[str, Any]) -> Iterator[Issue]:
-    validator = _extension_content_validator()
-    for path, extension in select_all(document, _EXTENSION_PATHS):
-        for error in validator.iter_errors(extension):
-            yield Issue(
-                (*path, *error.absolute_path),
-                f"extension content schema: {error.message}",
-            )

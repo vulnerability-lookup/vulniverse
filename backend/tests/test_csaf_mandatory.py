@@ -5,6 +5,11 @@ validator test suite (oasis-tcs/csaf, csaf_2.1/test/validator/data, commit
 897bac6), testcases.json listing per test the documents that must fail it
 and those that must pass. Where the suite gives an expected result
 (*.result.json), the reported paths must match it exactly.
+
+tests/fixtures/csaf/extensions holds the suite's test extensions
+(csaf_2.1/test/extension/data/valid, commit faa637b) as an extension
+registry, for 6.1.60.2 and 6.1.60.3. They aren't in Vulniverse's own
+registry: their content says they must not be used in production.
 """
 
 from __future__ import annotations
@@ -15,13 +20,22 @@ from typing import Any
 
 import pytest
 
-from vulniverse_api.services.csaf_mandatory import REGISTRY, validate_csaf_mandatory
+from vulniverse_api.services.csaf_mandatory import (
+    REGISTRY,
+    extensions,
+    validate_csaf_mandatory,
+)
 from vulniverse_api.services.csaf_mandatory.core import pointer, select
 
 FIXTURES = Path(__file__).parent / "fixtures" / "csaf"
 SUITE = FIXTURES / "mandatory"
 TESTCASES = json.loads((SUITE / "testcases.json").read_text())["tests"]
 SUITE_IDS = [case["id"] for case in TESTCASES]
+
+
+@pytest.fixture(autouse=True)
+def test_extensions(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(extensions, "EXTENSIONS_ROOT", FIXTURES / "extensions")
 
 
 def load(name: str) -> dict[str, Any]:
@@ -147,3 +161,48 @@ def test_select_supports_the_spec_paths() -> None:
     assert pointer(("a/b", "~", 1)) == "/a~1b/~0/1"
     assert select(document, "$.missing[*].x") == []
     assert select([1], "$.key") == []
+
+
+UNKNOWN = "https://example.org/csaf/unknown-extension_1.0.0.json"
+
+
+def test_an_unknown_extension_is_a_warning_not_a_failure() -> None:
+    document = load("mandatory/oasis_csaf_tc-csaf_2_1-2024-6-1-60-02-12.json")
+    document["x_extensions"][0]["$schema"] = UNKNOWN
+
+    issues = list(REGISTRY["6.1.60.2"].run(document))
+
+    assert [(issue.severity, issue.path) for issue in issues] == [
+        ("warning", ("x_extensions", 0, "$schema"))
+    ]
+    assert not list(REGISTRY["6.1.60.3"].run(document))
+
+
+def test_vulniverse_registry_loads() -> None:
+    # Empty for now; every entry added must pass the metaschema checks.
+    root = extensions.SCHEMAS_ROOT / "extensions" / "csaf"
+    assert extensions.known_extensions(root) == {}
+
+
+def test_a_broken_registry_entry_fails_loudly(tmp_path: Path) -> None:
+    source = FIXTURES / "extensions" / "documentation-11"
+    registry = json.loads((FIXTURES / "extensions" / "registry.json").read_text())
+    metadata = json.loads((source / "documentation-11-metadata_1.0.0.json").read_text())
+    del metadata["requirement"]["$.x_extensions"]
+    (tmp_path / "content.json").write_text(
+        (source / "documentation-11-content_1.0.0.json").read_text()
+    )
+    (tmp_path / "metadata.json").write_text(json.dumps(metadata))
+    (tmp_path / "registry.json").write_text(
+        json.dumps(
+            {
+                next(iter(registry)): {
+                    "content": "content.json",
+                    "metadata": "metadata.json",
+                }
+            }
+        )
+    )
+
+    with pytest.raises(ValueError, match="metadata.json"):
+        extensions.known_extensions(tmp_path)

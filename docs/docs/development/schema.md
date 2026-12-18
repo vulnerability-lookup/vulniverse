@@ -22,6 +22,28 @@ The Editor supports CVE, GCVE and OSV record editing. The relevant schemas are p
 
 In the Preview, an extension in the registry is shown as its fields, labelled from its schema. X-01 to X-05 have views of their own instead, in `frontend/src/editor/sections/preview/gcve/extensions/` (listed in its `index.ts`): a timeline for X-03 and X-04, a status line for X-05, and so on. A view shows the content an author or tool states, readably, and leaves out technical fields (hashes, raw values, IDs) and members it doesn't know: the Tree and Advanced JSON views show every field. A new extension needs no view; add one when its field list is hard to read.
 
+## CSAF extensions
+
+A CSAF 2.1 document carries extensions in `x_extensions` arrays. Each entry names its extension's schema by URL (`$schema`), and the mandatory tests 6.1.60.2 and 6.1.60.3 check the entry against that schema and against the extension's metadata (where it may appear, how often, which extensions it conflicts with). Validation never downloads these files: a URL in a user's document would make the server request any address, and publishing would depend on servers Vulniverse doesn't control.
+
+The extensions Vulniverse checks are listed in `schemas/extensions/csaf/registry.json`, keyed by the content schema URL:
+
+```json
+{
+  "https://example.org/csaf/example-content_1.0.0.json": {
+    "title": "Example extension",
+    "content": "example/example-content_1.0.0.json",
+    "metadata": "example/example-metadata_1.0.0.json"
+  }
+}
+```
+
+`content` and `metadata` are copies of the extension's published files, relative to the registry. They are checked against CSAF's extension metaschema and metadata schema when loaded, and the content schema's `$id` and the metadata's `extension_schema` must equal the key. The registry is empty for now. An extension not in it gets a warning on Validate ("not known to Vulniverse: its content and metadata were not checked"), not an error, so it doesn't block publishing.
+
+The OASIS test extensions (`documentation-11`, `documentation-12`) are kept in `backend/tests/fixtures/csaf/extensions/` for the official test documents only: their content says they must not be used in production.
+
+## Profiles
+
 The `schemas/manifest.json` file contains the definitions of all available profiles which can be used to build the editor UI and their corresponding schema files. `currentProfiles` names the profile in use for each format (`cve`, `gcve`, `osv`). Each profile entry can define, among other things:
 
 - `kind` (`cve`, `gcve` or `osv`), `label` (the name shown in the UI) and `version`.
