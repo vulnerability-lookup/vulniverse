@@ -159,6 +159,9 @@ timeout_seconds = 300
 [panels.vulnerability-records]
 enabled = true
 
+[panels.product-matrix]
+enabled = true
+
 [panels.ml-gateway]
 enabled = true
 api_url = "http://ml-gateway:8000"

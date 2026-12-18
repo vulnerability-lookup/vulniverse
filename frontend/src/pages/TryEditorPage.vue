@@ -22,10 +22,11 @@ import {
 } from "@/editor/actions";
 
 import {
+  productMatrixPanel,
   recordQualityPanel,
 } from "@/editor/panels";
 
-const panels = [recordQualityPanel];
+const panels = [recordQualityPanel, productMatrixPanel];
 
 // One SandboxRepository instance per page load — everything it holds
 // is in memory only, so there's nothing to reset between mounts

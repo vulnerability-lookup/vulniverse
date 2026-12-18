@@ -26,6 +26,8 @@ export const ICONS = {
   sparkle: "M8 1.5c.6 3.4 1.6 5.4 5.5 6.5-3.9 1.1-4.9 3.1-5.5 6.5-.6-3.4-1.6-5.4-5.5-6.5 3.9-1.1 4.9-3.1 5.5-6.5Z",
   // Bar chart.
   stats: "M2.5 13.5h11M4.5 11V8M8 11V4M11.5 11V6.5",
+  // A table with a header row and first column: the product matrix.
+  matrix: "M2.5 2.5h11v11h-11ZM2.5 6h11M6 2.5v11M2.5 9.75h11M9.75 2.5v11",
   // A window: for a host panel without an icon of its own.
   panel: "M2.5 2.5h11v11h-11ZM2.5 6h11",
   // Chevron pointing left: collapse the sidebar (turned for expand).
