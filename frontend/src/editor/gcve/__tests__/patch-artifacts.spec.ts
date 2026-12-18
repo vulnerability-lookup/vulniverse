@@ -13,6 +13,7 @@ describe("patch artifacts (BCP-05-X-06)", () => {
   it("accepts only canonical Base64", () => {
     expect(Array.from(decodeBase64("ZGlmZgo=") ?? [])).toEqual(Array.from(new TextEncoder().encode("diff\n")));
     expect(decodeBase64("ZGlmZgo")).toBeUndefined();
+    expect(decodeBase64("ZGlmZgp=")).toBeUndefined();
     expect(decodeBase64("ZGlm\nZgo=")).toBeUndefined();
     expect(decodeBase64("")).toBeUndefined();
   });

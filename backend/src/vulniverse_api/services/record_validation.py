@@ -13,6 +13,7 @@ from jsonschema.protocols import Validator
 from jsonschema.validators import validator_for
 
 from .cvss_consistency import cvss_warnings
+from .patch_artifacts import patch_artifact_issues
 from .profiles import SCHEMAS_ROOT, UnknownProfileError, resolve_profile
 
 GCVE_EXTENSION_REGISTRY_PATH = SCHEMAS_ROOT / "extensions" / "gcve" / "registry.json"
@@ -551,6 +552,14 @@ def validate_gcve_semantics(
                                         ),
                                     )
                                 )
+
+                    errors.extend(
+                        patch_artifact_issues(
+                            extensions,
+                            [*entry_path, "extensions"],
+                        )
+                    )
+
             record_type = entry.get("recordType")
             relationships = entry.get("relationships")
 

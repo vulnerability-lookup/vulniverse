@@ -17,7 +17,10 @@ export function decodeBase64(text: string): Uint8Array<ArrayBuffer> | undefined 
     return undefined;
   }
 
-  return Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
+  const binary = atob(text);
+
+  // atob ignores set spare bits ("ZGlmZgp="); canonical text re-encodes to itself.
+  return btoa(binary) === text ? Uint8Array.from(binary, (char) => char.charCodeAt(0)) : undefined;
 }
 
 // Base64 of a file; a data: URL avoids building a binary string by hand.
