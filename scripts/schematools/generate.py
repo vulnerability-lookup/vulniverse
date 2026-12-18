@@ -16,6 +16,7 @@ from what would be generated, so CI catches a forgotten regeneration.
 """
 
 import argparse
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -39,6 +40,54 @@ GENERATED_SCHEMAS = Path("frontend/src/generated/schemas")
 Outputs = dict[Path, Any]
 
 
+def build_profile(
+    schemas_root: Path,
+    profile_id: str,
+    profile: JsonObject,
+    *,
+    prepare_schema: Callable[[JsonObject], dict[str, JsonObject]] | None = None,
+    augmenter_root: Path | None = None,
+) -> tuple[JsonObject, JsonObject, list[JsonObject], list[str]]:
+    """The authoring schema, UI schema and field paths of a profile, and
+    the layout paths missing from its schema. Paths in the profile are
+    relative to schemas_root; the augmenters read Vulniverse's schemas
+    from augmenter_root (schemas_root by default). prepare_schema changes
+    the loaded schema first and returns control options per path, which
+    apply where the layout sets none of its own."""
+    editor_config = require_dict(
+        profile.get("editor"), f"{profile_id} editor configuration", GenerationError
+    )
+    default_control_options: dict[str, JsonObject] = {}
+
+    def prepare(schema: JsonObject) -> None:
+        if prepare_schema is not None:
+            default_control_options.update(prepare_schema(schema))
+
+    authoring_schema = create_authoring_schema(
+        profile_id,
+        profile,
+        schemas_root,
+        prepare_schema=prepare,
+        augmenter_root=augmenter_root,
+    )
+    layout = load_editor_layout(schemas_root, editor_config)
+    control_options = require_dict(
+        layout.setdefault("controlOptions", {}), "Layout controlOptions", GenerationError
+    )
+
+    for path, defaults in default_control_options.items():
+        options = require_dict(
+            control_options.setdefault(path, {}),
+            f"Layout controlOptions.{path}",
+            GenerationError,
+        )
+        for key, value in defaults.items():
+            options.setdefault(key, value)
+
+    ui_schema, missing_paths = build_ui_schema(authoring_schema, layout, editor_config)
+    return authoring_schema, ui_schema, frontend_path_catalog(authoring_schema), missing_paths
+
+
 def generate_profile(
     project_root: Path, manifest: JsonObject, profile_id: str
 ) -> tuple[Outputs, list[str]]:
@@ -49,16 +98,15 @@ def generate_profile(
         profile.get("editor"), f"{profile_id} editor configuration", GenerationError
     )
 
-    authoring_schema = create_authoring_schema(profile_id, profile, schemas_root)
-    ui_schema, missing_paths = build_ui_schema(
-        authoring_schema, load_editor_layout(schemas_root, editor_config), editor_config
+    authoring_schema, ui_schema, field_paths, missing_paths = build_profile(
+        schemas_root, profile_id, profile
     )
 
     directory = GENERATED_SCHEMAS / profile_id
     outputs: Outputs = {
         directory / "authoring.schema.json": authoring_schema,
         directory / "ui.schema.json": ui_schema,
-        directory / "field-paths.json": frontend_path_catalog(authoring_schema),
+        directory / "field-paths.json": field_paths,
     }
 
     if "gcve-extensions" in augmenter_ids(editor_config):
@@ -126,6 +174,18 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="Generate the current profile of every format (currentProfiles).",
     )
+    which.add_argument(
+        "--profile-file",
+        type=Path,
+        default=None,
+        help=(
+            "A host's own profile file (id, label, description, schema, layout, "
+            "emptyRecord); writes <id>.profile.json to --out instead."
+        ),
+    )
+    parser.add_argument(
+        "--out", type=Path, default=None, help="Directory for --profile-file's output."
+    )
     parser.add_argument(
         "--strict",
         action="store_true",
@@ -142,6 +202,21 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     args = parse_arguments(argv)
     project_root = args.project_root.expanduser().resolve()
+
+    if args.profile_file or args.out:
+        if not (args.profile_file and args.out) or args.check:
+            raise GenerationError("--profile-file needs --out, and not --check.")
+
+        # Imported here: host_profile builds on this module.
+        from .host_profile import generate_host_profile
+
+        generate_host_profile(
+            project_root,
+            args.profile_file.expanduser().resolve(),
+            args.out.expanduser().resolve(),
+            args.strict,
+        )
+        return 0
     manifest = load_manifest(manifest_path(project_root / "schemas"), GenerationError)
     stale: list[Path] = []
 

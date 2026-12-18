@@ -1,0 +1,8 @@
+{
+  "id": "advisory-note-1.0",
+  "label": "Advisory note",
+  "description": "A short internal note about a vulnerability (an example host profile).",
+  "schema": "advisory-note.schema.json",
+  "layout": "advisory-note.layout.json",
+  "emptyRecord": { "title": "", "severity": "medium", "affected": [], "references": [] }
+}

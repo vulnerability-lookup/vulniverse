@@ -92,3 +92,28 @@ def test_csrf_token_is_exempt_from_login_gate(anon_client) -> None:
 
     assert response.status_code == 200
     assert "csrfToken" in response.get_json()
+
+
+def test_the_mode_needs_no_login(anon_client) -> None:
+    response = anon_client.get("/api/v1/auth/mode")
+
+    assert response.status_code == 200
+    assert response.get_json() == {"mode": "multiuser"}
+
+
+def test_the_mode_is_local_in_local_mode(app, anon_client) -> None:
+    app.config["VULNIVERSE_MODE"] = "local"
+
+    assert anon_client.get("/api/v1/auth/mode").get_json() == {"mode": "local"}
+
+
+def test_the_mode_answers_without_a_database(app, anon_client) -> None:
+    # As with a deleted or unmigrated database: the user can't be loaded,
+    # but the frontend still learns it's a local deployment.
+    from vulniverse_api.extensions import db
+
+    app.config["VULNIVERSE_MODE"] = "local"
+    with app.app_context():
+        db.drop_all()
+
+    assert anon_client.get("/api/v1/auth/mode").get_json() == {"mode": "local"}

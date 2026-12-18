@@ -183,6 +183,7 @@ export interface CnaPublication {
   reservedAt: string | null;
   publishedAt: string | null;
   rejectedAt: string | null;
+  lastSentAt?: string | null;
   lastError: string | null;
   createdAt: string;
   updatedAt: string;
@@ -261,6 +262,9 @@ export interface Patch2VulnContext {
   packageUrl?: string;
   // Only fills in the OSV output's package ecosystem.
   osvEcosystem?: string;
+  // Free-text instructions, added to the model's own (at most 16000
+  // characters).
+  prompt?: string;
 }
 
 export interface Patch2VulnInput {
@@ -281,10 +285,32 @@ export interface Patch2VulnResult {
 export interface Patch2VulnJob {
   jobId: string;
   status: BackgroundJobStatus;
+  // ISO 8601 timestamps from the queue, when supplied by the host.
+  createdAt?: string;
+  finishedAt?: string;
   // false while queued/running: patch2vuln has no worker processing jobs.
   workerAvailable?: boolean;
   result?: Patch2VulnResult;
   error?: string;
+}
+
+// ML-Gateway (github.com/vulnerability-lookup/ML-Gateway) suggestions.
+export interface SeverityPrediction {
+  // The model's label, e.g. "High"; not a CVSS score.
+  severity: string;
+  // 0..1
+  confidence: number;
+  model?: string | null;
+}
+
+export interface AttackTechniquePrediction {
+  // A MITRE ATT&CK technique ID, e.g. "T1190".
+  id: string;
+  name: string;
+  // 0..1, scored per technique (they don't add up to 1).
+  score: number;
+  // The model's own pick (score >= 0.5).
+  predicted: boolean;
 }
 
 // Jobs
@@ -299,6 +325,8 @@ export interface BackgroundJobEvent {
   jobId: string;
   // null only with expired, when the server never reached the job's host.
   status: BackgroundJobStatus | null;
+  createdAt?: string;
+  finishedAt?: string;
   workerAvailable?: boolean;
   // The server ended the stream before the job finished; poll instead
   // of reconnecting.
@@ -448,8 +476,42 @@ export interface EditorRepository {
     recordIdentifier: string,
   ): Promise<CnaPublication>;
 
+  /**
+   * The record upstream has for the linked ID, read only, so the panel
+   * can show how the local record differs from what's published.
+   */
+  getUpstreamCna?(
+    target: PublicationTarget,
+    recordIdentifier: string,
+  ): Promise<CveRecord>;
 
-  // Scoreboard
+  /**
+   * Stops tracking: removes the record's link to upstream entirely (the
+   * ID stays there), so it can reserve or link anew. Optional: without
+   * it, the panels offer abortCna instead.
+   */
+  unlinkCna?(
+    target: PublicationTarget,
+    recordIdentifier: string,
+  ): Promise<CnaPublication>;
+
+  /**
+   * Links the record to an existing upstream ID and takes over its state; `record` is the upstream record, null while
+   * the ID is only reserved. Optional on its own: the panels offer it only
+   * when present.
+   */
+  pullCna?(
+    target: PublicationTarget,
+    recordIdentifier: string,
+    cveId: string,
+  ): Promise<{ publication: CnaPublication; record: CveRecord | null }>;
+
+
+  /**
+   * @deprecated Ignored since 1.1: the Record Quality panel scores the
+   * record in the browser. Kept so existing repositories still type-check;
+   * removed in 2.0.
+   */
   scoreRecordQuality?(
     record: EditorDocument,
     profile: string,
@@ -476,6 +538,20 @@ export interface EditorRepository {
     onStatus: (event: BackgroundJobEvent) => void,
     onDisconnect?: () => void,
   ): () => void;
+
+  /**
+   * ML-Gateway suggestions for a description: the ML panel is offered
+   * only when both are present. The host calls the gateway server-side
+   * (its endpoints are unauthenticated and not meant to be public).
+   */
+  classifySeverity?(
+    description: string,
+  ): Promise<SeverityPrediction>;
+
+  classifyAttackTechniques?(
+    description: string,
+    topK: number,
+  ): Promise<{ techniques: AttackTechniquePrediction[]; model?: string | null }>;
 
   /**
    * Optional: which lifecycle buttons (Publish, Revert to draft, a
@@ -552,6 +628,9 @@ export interface LifecycleTransition {
 
   /** Button style; defaults to a neutral outline button. */
   tone?: "success" | "warning" | "danger";
+
+  /** An icon before the label, as EditorAction.icon (SVG path data). */
+  icon?: string;
 }
 
 /**
@@ -621,6 +700,45 @@ export interface EditorAction {
 export interface EditorPanel {
   id: string;
   label: string;
+  // Sidebar icon, like EditorAction.icon; a generic one when absent.
+  icon?: string;
   component: Component;
   isVisible?(context: EditorContext): boolean;
+}
+
+/**
+ * A record format the host adds to the built-in ones, via
+ * VulniverseEditor's `profiles` prop. The schemas come from
+ * scripts/generate_editor_schemas.py. The editor only renders the
+ * form: the host validates saved records itself, on its server.
+ */
+export interface EditorProfile {
+  // The profile format it follows: set by the generator, a
+  // profile written by hand. Another one, or none, is refused.
+  formatVersion: number;
+  // Must not be a built-in profile's id, e.g. "cve-5.2.0".
+  id: string;
+  label: string;
+  description?: string;
+  // The generated authoring schema (a JSON Schema).
+  schema: object;
+  // The generated UI schema (the form layout).
+  uiSchema: object;
+  // The generated field paths, for the Templates panel's suggestions.
+  fieldPaths?: {
+    path: string;
+    title: string | null;
+    type: string;
+  }[];
+  // A new record's content; copied for each new record.
+  emptyRecord: EditorDocument;
+  // Set by the generator for a profile file with gcveExtensions: its
+  // x_gcve entries get the GCVE entries' editor.
+  gcveExtensions?: boolean;
+  /**
+   * The Preview section and the HTML/PDF download, receiving the same
+   * EditorContext as a single `context` prop, like an EditorPanel.
+   * Without one, the generic preview lists the record's fields.
+   */
+  preview?: Component;
 }

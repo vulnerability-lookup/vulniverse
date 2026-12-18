@@ -1,5 +1,5 @@
-import {
-  getEditorProfile,
+import type {
+  EditorFieldPath,
 } from "../../profiles";
 
 export interface PathSuggestion {
@@ -31,13 +31,11 @@ function toConcretePath(
  * currently being edited actually uses.
  */
 export function suggestPaths(
-  profileId: string,
+  fieldPaths: readonly EditorFieldPath[],
   query: string,
   limit = 20,
 ): PathSuggestion[] {
-  const profile = getEditorProfile(profileId);
-
-  const catalog: PathSuggestion[] = profile.fieldPaths.map(
+  const catalog: PathSuggestion[] = fieldPaths.map(
     (field) => ({
       path: toConcretePath(field.path),
       title: field.title,

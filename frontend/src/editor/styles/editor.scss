@@ -69,28 +69,23 @@
   border-radius: 0.75rem;
   overflow: hidden;
 
-  .alert-danger {
-    color: #842029;
-    background-color: #f8d7da;
-    border-color: #f5c2c7;
-  }
+  // Marks what differs from the last save (core/changes.ts): a calmer,
+  // darker cyan than --bs-info on white; the dark theme keeps --bs-info.
+  --vulniverse-changed: #0aa2c0;
 
-  .alert-warning {
-    color: #664d03;
-    background-color: #fff3cd;
-    border-color: #ffecb5;
-  }
+  // Brand colour as text (selected tab): the dark theme needs a lighter tint.
+  --vulniverse-accent-text: var(--bs-primary);
 
-  .alert-info {
-    color: #055160;
-    background-color: #cff4fc;
-    border-color: #b6effb;
-  }
-
-  .alert-success {
-    color: #0f5132;
-    background-color: #d1e7dd;
-    border-color: #badbcc;
+  // Dark theme (core/theme.ts). The rest of Bootstrap's palette switches
+  // with data-bs-theme itself; these four are set above for the light
+  // theme, from the host's --vulniverse-* colours, which are light ones.
+  &[data-bs-theme="dark"] {
+    --vulniverse-accent-text: var(--bs-primary-text-emphasis);
+    --vulniverse-changed: var(--bs-info);
+    --bs-body-color: #dee2e6;
+    --bs-body-bg: #212529;
+    --bs-secondary-color: rgba(222, 226, 230, 0.75);
+    --bs-border-color: #495057;
   }
 }
 
@@ -145,12 +140,147 @@
  * it the same way any other rule here does.
  */
 .editor-dialog {
+  // Not the browser's default white: the editor's theme.
+  color: var(--bs-body-color);
+  background: var(--bs-body-bg);
   border: 1px solid var(--bs-border-color);
   border-radius: 0.75rem;
   padding: 0;
   width: 28rem;
   max-width: 90vw;
   box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.15);
+}
+
+/*
+ * Dark theme, inside the editor and in the standalone app around it.
+ * _bootstrap-variables.scss fixes card headers, card borders and input
+ * borders to light greys, and outline buttons draw their text in the
+ * plain theme colour, too dark to read on a dark background; here they
+ * use the dark palette's lighter "text emphasis" tints. Only variables,
+ * so an editor kept light inside a dark page still resolves its own.
+ * :where() keeps this at the base rules' weight, so :focus, :hover and
+ * .is-invalid still win.
+ */
+:where([data-bs-theme="dark"]) {
+  .card {
+    --bs-card-cap-bg: var(--bs-tertiary-bg);
+    --bs-card-border-color: var(--bs-border-color);
+  }
+
+  .form-control,
+  .form-select,
+  .input-group-text {
+    border-color: var(--bs-border-color);
+  }
+
+  .btn-outline-primary {
+    --bs-btn-color: var(--bs-primary-text-emphasis);
+    --bs-btn-border-color: var(--bs-primary-text-emphasis);
+  }
+
+  .btn-outline-secondary {
+    --bs-btn-color: var(--bs-secondary-color);
+    --bs-btn-border-color: var(--bs-border-color);
+  }
+
+  .btn-outline-danger {
+    --bs-btn-color: var(--bs-danger-text-emphasis);
+    --bs-btn-border-color: var(--bs-danger-text-emphasis);
+  }
+}
+
+/*
+ * Changed since the last save (core/changes.ts): a bar just left of the
+ * field or card, in the gap beside it so nothing shifts when it appears;
+ * a dot after a tab's name. The header's "Unsaved changes" badge
+ * explains them.
+ */
+.editor-changed {
+  position: relative;
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: 0.125rem;
+    bottom: 0.125rem;
+    left: -0.5rem;
+    width: 3px;
+    border-radius: 2px;
+    background: var(--vulniverse-changed);
+  }
+}
+
+// A Bootstrap column has half the gutter as padding on its left: put the
+// bar the usual distance from its field, not next to the column before.
+.row > .editor-changed::before {
+  left: calc(var(--bs-gutter-x, 0px) * 0.5 - 0.5rem);
+}
+
+// Only the innermost marker shows: an open card's changed fields carry
+// the bar, not the whole card. A closed card has nothing inside, so it
+// keeps its bar (and its header says how many fields changed).
+.editor-changed:has(.editor-changed)::before {
+  content: none;
+}
+
+// A new card: one bar along all of it, open or closed, and "New" in its
+// header; not a bar on each field inside. A new card inside it repeats
+// neither (it's .editor-changed too, so the second rule hides it).
+.editor-added.editor-changed::before {
+  content: "";
+}
+
+.editor-added .editor-changed::before,
+.editor-added .editor-added > .card-header .editor-change-badge {
+  content: none;
+  display: none;
+}
+
+// An item removed from a list since the last save (RemovedItems.vue).
+.editor-removed {
+  border-style: dashed;
+  background: transparent;
+
+  // Red, not the colour of an addition or edit.
+  &.editor-changed::before {
+    background: var(--bs-danger);
+  }
+}
+
+// A card list's entry count after its title (ListCount.vue).
+.editor-list-count {
+  margin-left: 0.375rem;
+  font-size: 0.8em;
+  font-weight: 400;
+  color: var(--bs-secondary-color);
+}
+
+// The list of unsaved changes, opened from the header's badge.
+.editor-unsaved-toggle {
+  cursor: pointer;
+}
+
+.editor-changes-menu {
+  width: min(34rem, 90vw);
+}
+
+.editor-changes-list {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.editor-changes-text {
+  min-width: 0;
+}
+
+.editor-changed-dot {
+  display: inline-block;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-left: 0.375rem;
+  vertical-align: 0.15em;
+  border-radius: 50%;
+  background: var(--vulniverse-changed);
 }
 
 // Two columns of metric dropdowns (and CVSS 4.0's extra groups) need
@@ -248,6 +378,13 @@
 
 // The guided tour (tutorial/EditorTutorial.vue): everything but the current
 // element dimmed by the spotlight's huge shadow, the explanation beside it.
+// The tutorial's own element only anchors it in the DOM; everything it
+// shows is position: fixed. Without a box it isn't a third item in
+// .editor-layout's grid, which would add a row and split its height.
+.editor-tutorial {
+  display: contents;
+}
+
 .editor-tutorial-spotlight,
 .editor-tutorial-backdrop {
   position: fixed;
@@ -337,10 +474,70 @@
   overflow-y: auto;
 }
 
+.editor-layout.is-sidebar-collapsed {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.editor-sidebar {
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+  }
+
+  &.is-collapsed {
+    padding-inline: 0.5rem;
+
+    .nav-link {
+      justify-content: center;
+      padding-inline: 0.625rem;
+    }
+  }
+}
+
+.editor-sidebar-icon {
+  flex: 0 0 auto;
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+// Collapse/expand: top right, centred once collapsed; its chevron turns.
+.editor-sidebar-toggle {
+  align-self: flex-end;
+  margin-bottom: 0.5rem;
+  padding: 0.25rem 0.375rem;
+  color: var(--bs-secondary-color);
+  border: 0;
+
+  &:hover {
+    color: var(--bs-body-color);
+    background: var(--bs-secondary-bg);
+  }
+
+  .is-collapsed & {
+    align-self: center;
+
+    svg {
+      transform: rotate(180deg);
+    }
+  }
+}
+
 .editor-sidebar-divider {
   margin: 0.75rem 0;
   border-top: 1px solid var(--bs-border-color);
   opacity: 1;
+}
+
+// Pushed to the bottom of the sidebar's flex column.
+.editor-sidebar-version {
+  margin-top: auto;
+  padding: 1rem 0.75rem 0;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
 }
 
 .editor-sidebar-heading {
@@ -401,6 +598,63 @@
  * neither disappears nor becomes absurdly tall if actually embedded
  * somewhere height-constrained.
  */
+// The JSON section's "Changes" view (JsonChanges.vue): removed lines
+// red, added ones in the colour of the form's change markers.
+.json-diff {
+  max-height: clamp(20rem, calc(100vh - 24rem), 50rem);
+  overflow: auto;
+  border: var(--bs-border-width) solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.875rem;
+  }
+
+  td {
+    padding: 0 0.5rem;
+    white-space: pre;
+    vertical-align: top;
+  }
+}
+
+.json-diff-number {
+  width: 1%;
+  text-align: right;
+  color: var(--bs-secondary-color);
+  user-select: none;
+}
+
+.json-diff-sign {
+  width: 1%;
+  user-select: none;
+}
+
+.json-diff-added {
+  background: rgba(var(--bs-info-rgb), 0.15);
+}
+
+.json-diff-removed {
+  background: rgba(var(--bs-danger-rgb), 0.15);
+}
+
+.json-diff-gap td {
+  padding: 0.125rem 0.5rem;
+  // Not the JSON's whitespace rule: no spaces around the button's text.
+  white-space: normal;
+  background: var(--bs-tertiary-bg);
+}
+
+.json-diff-count-added {
+  color: var(--bs-info-text-emphasis);
+}
+
+.json-diff-count-removed {
+  color: var(--bs-danger-text-emphasis);
+}
+
 .json-editor {
   display: flex;
   align-items: stretch;
@@ -480,11 +734,11 @@
   }
 
   .categorization-category button:hover {
-    color: var(--bs-primary);
+    color: var(--vulniverse-accent-text);
   }
 
   .categorization-selected {
-    color: var(--bs-primary) !important;
+    color: var(--vulniverse-accent-text) !important;
     border-bottom-color: var(--bs-primary) !important;
   }
 
@@ -537,7 +791,7 @@
       stroke-width: 2;
     }
 
-    &.is-closed circle:not(.record-graph-hit, .record-graph-halo, .record-graph-found) {
+    &.is-closed circle:not(.record-graph-hit, .record-graph-halo, .record-graph-found, .record-graph-changed) {
       fill: var(--node-color);
     }
 
@@ -562,7 +816,7 @@
   // A placeholder for a field the record lacks but an error points at.
   .record-graph-node.is-missing,
   .record-graph-legend .is-missing {
-    circle:not(.record-graph-hit, .record-graph-halo, .record-graph-found) {
+    circle:not(.record-graph-hit, .record-graph-halo, .record-graph-found, .record-graph-changed) {
       stroke: var(--bs-danger);
       stroke-dasharray: 2 2;
     }
@@ -572,6 +826,14 @@
       fill: var(--bs-danger);
       font-style: italic;
     }
+  }
+
+  // Differs from the last save: a dot at the node's top right.
+  .record-graph-node .record-graph-changed,
+  .record-graph-legend .record-graph-changed {
+    fill: var(--vulniverse-changed);
+    stroke: var(--bs-body-bg);
+    stroke-width: 1;
   }
 
   // Search: matches in the primary colour, the current one ringed.
@@ -667,6 +929,36 @@
   // Editor components keep their styles here, not in <style> blocks:
   // only .ce.vue files get theirs into the custom element's shadow DOM,
   // so a <style> block elsewhere never applies in an embedding host.
+  // BCP-05-X-03 events in the GCVE preview: a line from top to bottom,
+  // one mark per event.
+  .gcve-timeline {
+    margin: 0 0 1rem 0.5rem;
+    padding: 0;
+    list-style: none;
+    border-left: 2px solid var(--bs-primary-border-subtle);
+  }
+
+  .gcve-timeline > li {
+    position: relative;
+    padding: 0 0 1rem 1.25rem;
+  }
+
+  .gcve-timeline > li:last-child {
+    padding-bottom: 0;
+  }
+
+  .gcve-timeline > li::before {
+    content: "";
+    position: absolute;
+    top: 0.2rem;
+    left: calc(-0.5rem - 1px);
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid var(--bs-primary);
+    border-radius: 50%;
+    background: var(--bs-body-bg);
+  }
+
   .preview-json-value,
   .extra-fields-preview {
     white-space: pre-wrap;
@@ -762,6 +1054,16 @@
     min-height: 0;
     resize: none;
     overflow: hidden;
+  }
+
+  // Read-only fields (e.g. dataType/dataVersion, set by the profile):
+  // Bootstrap's disabled look, which the white background above hid.
+  .control > .wrapper .input:disabled,
+  .control > .wrapper .select:disabled,
+  .control > .wrapper .text-area:disabled {
+    color: var(--bs-secondary-color);
+    background: var(--bs-secondary-bg);
+    opacity: 1;
   }
 
   .control > .wrapper .input:focus,
@@ -868,6 +1170,43 @@
   .editor-sidebar {
     border-right: 0;
     border-bottom: 1px solid var(--bs-border-color);
+
+    // Expanded, a plain list: Bootstrap's .nav wraps into columns.
+    &:not(.is-collapsed) {
+      flex-wrap: nowrap;
+    }
+
+    // Stacked above the content: collapsed, the icons form one row.
+    // !important against Bootstrap's .flex-column utility on the nav.
+    &.is-collapsed {
+      flex-direction: row !important;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.25rem;
+
+      .editor-sidebar-toggle {
+        margin-bottom: 0;
+      }
+
+      .editor-sidebar-divider {
+        display: none;
+      }
+    }
+  }
+
+  .editor-layout.is-sidebar-collapsed {
+    grid-template-columns: 1fr;
+  }
+
+  // Secondary header buttons show only their icon; the label stays for
+  // screen readers, and as the button's tooltip.
+  .editor-header-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .editor-content {
@@ -883,7 +1222,8 @@
  * and code blocks/tables scroll horizontally instead of forcing the
  * whole page wider.
  */
-.supporting-media-html {
+.supporting-media-html,
+.markdown-text {
   img {
     max-width: 100%;
   }
@@ -892,6 +1232,29 @@
   table {
     max-width: 100%;
     overflow-x: auto;
+  }
+}
+
+// Markdown from a record (OSV details): its headings stay below the
+// preview's own card titles, and the last block adds no gap.
+.markdown-text {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-top: 1rem;
+  }
+
+  > :first-child {
+    margin-top: 0;
+  }
+
+  > :last-child {
+    margin-bottom: 0;
   }
 }
 
@@ -939,7 +1302,8 @@
 }
 
 .reference-id-suggestion:hover,
-.reference-id-suggestion:focus {
+.reference-id-suggestion:focus,
+.reference-id-suggestion.active {
   background: var(--bs-tertiary-bg, #f8f9fa);
 }
 
@@ -949,4 +1313,87 @@
   padding: 0.5rem;
   border: var(--bs-border-width) var(--bs-border-style) var(--bs-border-color);
   border-radius: 0.375rem;
+}
+
+// CNA publication panels: the dot before the record's status there.
+.cna-dot {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+}
+
+// CNA publication panels: Reserved → Published → Rejected.
+.cna-timeline {
+  display: flex;
+  padding: 0;
+  list-style: none;
+}
+
+.cna-timeline li {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  font-size: 0.875rem;
+}
+
+// The line from the previous step's mark to this one's.
+.cna-timeline li + li::before {
+  content: "";
+  position: absolute;
+  top: 0.45rem;
+  right: 50%;
+  width: 100%;
+  border-top: 2px solid var(--bs-border-color);
+}
+
+.cna-timeline li.cna-timeline-done::before {
+  border-top-color: var(--bs-primary);
+}
+
+.cna-timeline-mark {
+  position: relative;
+  z-index: 1;
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid var(--bs-border-color);
+  border-radius: 50%;
+  background: var(--bs-body-bg);
+}
+
+.cna-timeline-done .cna-timeline-mark {
+  border-color: var(--bs-primary);
+  background: var(--bs-primary);
+}
+
+.cna-timeline-failed .cna-timeline-mark {
+  border-color: var(--bs-warning);
+  background: var(--bs-warning);
+}
+
+.cna-timeline-skipped .cna-timeline-mark {
+  border-style: dashed;
+}
+
+.cna-timeline-label {
+  margin-top: 0.25rem;
+  font-weight: 600;
+}
+
+.cna-timeline-ahead .cna-timeline-label,
+.cna-timeline-skipped .cna-timeline-label,
+.cna-timeline-date {
+  color: var(--bs-secondary-color);
+}
+
+.cna-timeline-failed .cna-timeline-date {
+  color: var(--bs-warning-text-emphasis);
+}
+
+// The comparison table in the CNA publication panels: long paths wrap.
+.cna-diff-path {
+  word-break: break-all;
 }

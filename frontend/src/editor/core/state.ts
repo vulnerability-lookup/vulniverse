@@ -1,7 +1,24 @@
 import {
   computed,
   ref,
+  shallowRef,
 } from "vue";
+
+import type {
+  Ref,
+} from "vue";
+
+import {
+  BUILTIN_PROFILE_REGISTRY,
+} from "../profiles";
+
+import type {
+  ProfileRegistry,
+} from "../profiles";
+
+import {
+  diffPaths,
+} from "./changes";
 
 import type {
   EditorDocument,
@@ -9,7 +26,12 @@ import type {
   ValidationError,
 } from "../contracts";
 
-export function useEditorState() {
+// `profiles`: the registry this editor looks its profiles up in; the
+// built-in one unless the editor's host adds its own.
+export function useEditorState(
+  profiles: Readonly<Ref<ProfileRegistry>> =
+    shallowRef(BUILTIN_PROFILE_REGISTRY),
+) {
   const record =
     ref<EditorDocument | null>(null);
 
@@ -68,14 +90,28 @@ export function useEditorState() {
       JSON.stringify(originalRecord.value);
   });
 
+  // Paths that differ from the last load or save (core/changes.ts).
+  const diff = computed(() => (
+    record.value && originalRecord.value
+      ? diffPaths(record.value, originalRecord.value)
+      : { changed: new Set<string>(), added: new Set<string>(), changes: [] }
+  ));
+  const changedPaths = computed(() => diff.value.changed);
+  // New objects and lists, e.g. an added card.
+  const addedPaths = computed(() => diff.value.added);
+  // What changed, one entry per change, for the list in the header.
+  const changes = computed(() => diff.value.changes);
+
   function replaceRecord(
     loaded: LoadedRecord,
   ): void {
+    // JSON copies: a repository may hand back the object it was given,
+    // a Vue proxy, which structuredClone can't copy.
     record.value =
-      structuredClone(loaded.record);
+      JSON.parse(JSON.stringify(loaded.record));
 
     originalRecord.value =
-      structuredClone(loaded.record);
+      JSON.parse(JSON.stringify(loaded.record));
 
     identifier.value = loaded.identifier;
     vulnerabilityId.value = loaded.vulnerabilityId === undefined
@@ -102,8 +138,12 @@ export function useEditorState() {
   }
 
   return {
+    profiles,
     record,
     originalRecord,
+    changedPaths,
+    addedPaths,
+    changes,
     identifier,
     vulnerabilityId,
     profile,

@@ -1,0 +1,442 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GCVE BCP-05-X-05 Vulnerability Handling and Advisory Publication State",
+  "description": "Vulniverse JSON Schema derived from GCVE BCP-05-X-05 v0.2 (draft for public review). The owner's current handling, publication, visibility, embargo and planned release state. The separate public reservation stub is not covered.",
+  "type": "object",
+  "required": [
+    "x_state"
+  ],
+  "properties": {
+    "x_state": {
+      "title": "Handling and Publication State",
+      "type": "object",
+      "required": [
+        "asOf",
+        "publication"
+      ],
+      "properties": {
+        "asOf": {
+          "title": "As of",
+          "description": "Time at which the state assertion applies (RFC 3339 with an explicit UTC offset).",
+          "type": "string",
+          "format": "date-time"
+        },
+        "publication": {
+          "title": "Publication",
+          "type": "object",
+          "required": [
+            "status",
+            "visibility"
+          ],
+          "properties": {
+            "status": {
+              "title": "Status",
+              "description": "Publication lifecycle.",
+              "type": "string",
+              "enum": [
+                "not-published",
+                "scheduled",
+                "published",
+                "withdrawn",
+                "superseded"
+              ]
+            },
+            "visibility": {
+              "title": "Visibility",
+              "description": "Actual audience of the scoped content. Not published and scheduled advisories are private; published ones are restricted or public.",
+              "type": "string",
+              "enum": [
+                "private",
+                "restricted",
+                "public"
+              ]
+            },
+            "maturity": {
+              "title": "Maturity",
+              "description": "Document maturity, aligned with CSAF 2.1 document.tracking.status. No default: leave empty when unknown.",
+              "type": "string",
+              "enum": [
+                "draft",
+                "interim",
+                "final"
+              ]
+            },
+            "description": {
+              "title": "Description",
+              "description": "Clarification suitable for the audience.",
+              "type": "string",
+              "format": "long-text"
+            }
+          }
+        },
+        "handling": {
+          "title": "Handling",
+          "description": "The record owner's operational handling status.",
+          "type": "object",
+          "required": [
+            "status"
+          ],
+          "properties": {
+            "status": {
+              "title": "Status",
+              "type": "string",
+              "enum": [
+                "received",
+                "assessing",
+                "coordinating",
+                "remediating",
+                "on-hold",
+                "completed",
+                "closed"
+              ]
+            },
+            "description": {
+              "title": "Description",
+              "type": "string",
+              "format": "long-text"
+            }
+          }
+        },
+        "embargo": {
+          "title": "Embargo",
+          "description": "Assertion about the current disclosure restriction. An active embargo cannot go with public visibility.",
+          "type": "object",
+          "required": [
+            "status"
+          ],
+          "properties": {
+            "status": {
+              "title": "Status",
+              "type": "string",
+              "enum": [
+                "active",
+                "lifted",
+                "expired",
+                "none"
+              ]
+            },
+            "until": {
+              "title": "Until",
+              "description": "Expected or agreed end time, when appropriate to disclose. Not allowed with status none.",
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": {
+              "title": "Description",
+              "type": "string",
+              "format": "long-text"
+            },
+            "references": {
+              "title": "References",
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uri"
+              }
+            }
+          }
+        },
+        "nextTransition": {
+          "title": "Next transition",
+          "description": "Planned release or widening of the audience. Required when scheduled and private; otherwise only allowed when published and restricted, with target visibility public.",
+          "type": "object",
+          "required": [
+            "scheduledAt",
+            "targetVisibility"
+          ],
+          "properties": {
+            "scheduledAt": {
+              "title": "Scheduled at",
+              "type": "string",
+              "format": "date-time"
+            },
+            "targetVisibility": {
+              "title": "Target visibility",
+              "type": "string",
+              "enum": [
+                "restricted",
+                "public"
+              ]
+            },
+            "description": {
+              "title": "Description",
+              "type": "string",
+              "format": "long-text"
+            }
+          }
+        },
+        "relatedEvents": {
+          "title": "Related events",
+          "description": "IDs of supporting BCP-05-X-03 events in the same GCVE entry.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "description": {
+          "title": "Description",
+          "description": "Additional context appropriate to the audience.",
+          "type": "string",
+          "format": "long-text"
+        },
+        "references": {
+          "title": "References",
+          "description": "Supporting reference URLs appropriate to the audience.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "x_state": {
+            "properties": {
+              "publication": {
+                "required": [
+                  "status"
+                ],
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "not-published",
+                      "scheduled"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "x_state": {
+            "properties": {
+              "publication": {
+                "properties": {
+                  "visibility": {
+                    "const": "private"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "x_state": {
+            "properties": {
+              "publication": {
+                "required": [
+                  "status"
+                ],
+                "properties": {
+                  "status": {
+                    "const": "published"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "x_state": {
+            "properties": {
+              "publication": {
+                "properties": {
+                  "visibility": {
+                    "enum": [
+                      "restricted",
+                      "public"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "x_state": {
+            "required": [
+              "embargo"
+            ],
+            "properties": {
+              "embargo": {
+                "required": [
+                  "status"
+                ],
+                "properties": {
+                  "status": {
+                    "const": "active"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "x_state": {
+            "properties": {
+              "publication": {
+                "properties": {
+                  "visibility": {
+                    "not": {
+                      "const": "public"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "x_state": {
+            "required": [
+              "embargo"
+            ],
+            "properties": {
+              "embargo": {
+                "required": [
+                  "status"
+                ],
+                "properties": {
+                  "status": {
+                    "const": "none"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "x_state": {
+            "properties": {
+              "embargo": {
+                "not": {
+                  "required": [
+                    "until"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "x_state": {
+            "required": [
+              "publication"
+            ],
+            "properties": {
+              "publication": {
+                "required": [
+                  "status",
+                  "visibility"
+                ],
+                "properties": {
+                  "status": {
+                    "const": "scheduled"
+                  },
+                  "visibility": {
+                    "const": "private"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "x_state": {
+            "required": [
+              "nextTransition"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "x_state": {
+            "required": [
+              "nextTransition"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "x_state": {
+            "anyOf": [
+              {
+                "properties": {
+                  "publication": {
+                    "properties": {
+                      "status": {
+                        "const": "scheduled"
+                      },
+                      "visibility": {
+                        "const": "private"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "publication": {
+                    "properties": {
+                      "status": {
+                        "const": "published"
+                      },
+                      "visibility": {
+                        "const": "restricted"
+                      }
+                    }
+                  },
+                  "nextTransition": {
+                    "properties": {
+                      "targetVisibility": {
+                        "const": "public"
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Mapping
+from typing import Any
 from urllib.parse import urlsplit
 
 from flask import Response, current_app, request
@@ -53,10 +55,7 @@ def normalize_commit_url(value: str) -> str:
 
     owner, repo, commit = match.groups()
 
-    return (
-        f"https://github.com/{owner}/{repo}"
-        f"/commit/{commit}.patch"
-    )
+    return f"https://github.com/{owner}/{repo}/commit/{commit}.patch"
 
 
 def _serializer() -> URLSafeSerializer:
@@ -93,11 +92,60 @@ def _decode_job_token(token: str) -> str:
     if (
         not isinstance(payload, dict)
         or not isinstance(payload.get("id"), str)
-        or payload.get("owner") != str(current_user.get_id())
+        or payload.get("owner") != str(current_user.id)
     ):
         raise LookupError("Job not found")
 
     return payload["id"]
+
+
+# patch2vuln's own limit for its optional prompt.
+PROMPT_MAX_LENGTH = 16_000
+
+
+CONTEXT_FIELDS = (
+    "vendor",
+    "product",
+    "affectedVersion",
+    "fixedVersion",
+    "versionType",
+    "packageUrl",
+    "osvEcosystem",
+)
+
+
+def read_analysis_context(
+    values: Mapping[str, Any],
+) -> dict[str, str] | tuple[dict[str, str], int]:
+    """The optional analyst context of a job (or of every job of a
+    batch): the panel's form fields, or a batch's JSON object. Empty
+    values are left out."""
+    context = {}
+
+    for field in (*CONTEXT_FIELDS, "prompt"):
+        value = values.get(field, "")
+
+        if not isinstance(value, str):
+            return {"message": f"{field} must be a string"}, 400
+
+        value = value.strip()
+
+        # Free-text guidance for the model; patch2vuln appends it to its
+        # own instructions ("Additional analyst instructions"). Its limits.
+        if field == "prompt":
+            if len(value) > PROMPT_MAX_LENGTH:
+                return {
+                    "message": f"prompt is longer than {PROMPT_MAX_LENGTH} characters"
+                }, 400
+            if "\x00" in value:
+                return {"message": "prompt contains a null character"}, 400
+        elif len(value) > 200:
+            return {"message": f"{field} is too long"}, 400
+
+        if value:
+            context[field] = value
+
+    return context
 
 
 @api_bp.post("/patch2vuln/jobs")
@@ -115,23 +163,17 @@ def create_patch2vuln_job():
         return {"message": "Request too large"}, 413
 
     try:
-        commit_urls = json.loads(
-            request.form.get("commitUrls", "[]")
-        )
+        commit_urls = json.loads(request.form.get("commitUrls", "[]"))
     except json.JSONDecodeError:
         return {"message": "Invalid commitUrls"}, 400
 
-    if (
-        not isinstance(commit_urls, list)
-        or not all(isinstance(url, str) for url in commit_urls)
+    if not isinstance(commit_urls, list) or not all(
+        isinstance(url, str) for url in commit_urls
     ):
         return {"message": "commitUrls must be an array of strings"}, 400
 
     try:
-        sources = [
-            normalize_commit_url(url)
-            for url in commit_urls
-        ]
+        sources = [normalize_commit_url(url) for url in commit_urls]
     except ValueError as exc:
         return {"message": str(exc)}, 400
 
@@ -165,24 +207,9 @@ def create_patch2vuln_job():
 
         patches.append(content)
 
-    context = {}
-
-    for field in (
-        "vendor",
-        "product",
-        "affectedVersion",
-        "fixedVersion",
-        "versionType",
-        "packageUrl",
-        "osvEcosystem",
-    ):
-        value = request.form.get(field, "").strip()
-
-        if len(value) > 200:
-            return {"message": f"{field} is too long"}, 400
-
-        if value:
-            context[field] = value
+    context = read_analysis_context(request.form)
+    if isinstance(context, tuple):
+        return context
 
     try:
         job = submit_job(sources, patches, context)
@@ -191,12 +218,9 @@ def create_patch2vuln_job():
     except RuntimeError as exc:
         return {"message": str(exc)}, 502
 
-    token = _encode_job_token(job["jobId"], str(current_user.get_id()))
+    token = _encode_job_token(job["jobId"], str(current_user.id))
 
-    return {
-        "jobId": token,
-        "status": job["status"],
-    }, 202
+    return {**job, "jobId": token}, 202
 
 
 @api_bp.get("/patch2vuln/jobs/<string:token>")
@@ -215,6 +239,7 @@ def get_patch2vuln_job(token: str):
         return {"message": str(exc)}, 502
 
     status = state["status"]
+    response = {**state, "jobId": token}
 
     if status == "completed":
         try:
@@ -226,30 +251,23 @@ def get_patch2vuln_job(token: str):
             # surface it the same way an analysis failure would be, since
             # the frontend only ever distinguishes "failed" from a result.
             return {
-                "jobId": token,
+                **response,
                 "status": "failed",
                 "error": "Patch analysis failed",
             }, 200
 
         return {
-            "jobId": token,
-            "status": "completed",
+            **response,
             "result": result,
         }, 200
 
     if status == "failed":
         return {
-            "jobId": token,
-            "status": "failed",
+            **response,
             "error": "Patch analysis failed",
         }, 200
 
-    return {
-        "jobId": token,
-        "status": status,
-        # Only present for queued/running jobs; false = no worker running.
-        **({"workerAvailable": state["workerAvailable"]} if "workerAvailable" in state else {}),
-    }, 200
+    return response, 200
 
 
 @api_bp.delete("/patch2vuln/jobs/<string:token>")
@@ -261,16 +279,13 @@ def cancel_patch2vuln_job(token: str):
         return {"message": "Job not found"}, 404
 
     try:
-        status = cancel_job(job_id)["status"]
+        state = cancel_job(job_id)
     except LookupError:
         return {"message": "Job not found"}, 404
     except RuntimeError as exc:
         return {"message": str(exc)}, 502
 
-    return {
-        "jobId": token,
-        "status": status,
-    }, 200
+    return {**state, "jobId": token}, 200
 
 
 @api_bp.get("/patch2vuln/jobs/<string:token>/events")

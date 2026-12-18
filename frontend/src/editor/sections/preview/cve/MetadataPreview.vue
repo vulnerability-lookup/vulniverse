@@ -34,7 +34,7 @@ defineProps<{
           v-if="secondaryIdentifier"
           class="
             badge
-            text-bg-light
+            bg-body-tertiary text-body
             text-secondary
             border
           "
@@ -44,7 +44,7 @@ defineProps<{
 
         <span
           v-if="state"
-          class="badge text-bg-secondary"
+          :class="['badge', state === 'REJECTED' ? 'text-bg-danger' : 'text-bg-secondary']"
         >
           {{ state }}
         </span>

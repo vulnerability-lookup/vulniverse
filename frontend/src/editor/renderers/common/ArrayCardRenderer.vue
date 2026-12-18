@@ -1,5 +1,13 @@
 <script setup lang="ts">
 import {
+  useChangeClass,
+} from "../../core/changes";
+import ChangeBadge from "./ChangeBadge.vue";
+import ExpandAllButton from "./ExpandAllButton.vue";
+import ListCount from "./ListCount.vue";
+import RemovedItems from "./RemovedItems.vue";
+
+import {
   computed,
 } from "vue";
 
@@ -170,7 +178,7 @@ const childUiSchema = computed((): UISchemaElement => {
   };
 });
 
-const { isExpanded, toggle } = useCollapsibleItems(
+const { isExpanded, toggle, allExpanded, toggleAll } = useCollapsibleItems(
   computed(() => items.value.length),
   computed(() => control.value.path),
 );
@@ -246,6 +254,9 @@ function deleteEntry(
 
   removeItems?.(control.value.path, [index])?.();
 }
+
+// Marks what differs from the last save (core/changes.ts).
+const changeClass = useChangeClass();
 </script>
 
 <template>
@@ -254,16 +265,27 @@ function deleteEntry(
     class="mb-3"
   >
     <legend class="d-flex align-items-center justify-content-between h6">
-      {{ control.label }}
+      <span>
+        {{ control.label }}
+        <ListCount :count="items.length" />
+      </span>
 
-      <button
-        type="button"
-        class="btn btn-outline-primary btn-sm"
-        :disabled="!control.enabled"
-        @click="addEntry"
-      >
-        + Add
-      </button>
+      <div class="d-flex gap-1">
+        <ExpandAllButton
+          :count="items.length"
+          :all-expanded="allExpanded"
+          @toggle="toggleAll"
+        />
+
+        <button
+          type="button"
+          class="btn btn-outline-primary btn-sm"
+          :disabled="!control.enabled"
+          @click="addEntry"
+        >
+          + Add
+        </button>
+      </div>
     </legend>
 
     <p
@@ -278,7 +300,7 @@ function deleteEntry(
       :key="`${control.path}-${index}`"
       :data-path="`${control.path}.${index}`"
       class="card mb-2"
-      :class="cardBackgroundClass"
+      :class="[cardBackgroundClass, changeClass(`${control.path}.${index}`)]"
     >
       <div class="card-header d-flex justify-content-between align-items-center py-2">
         <span class="fw-semibold small">
@@ -286,6 +308,11 @@ function deleteEntry(
         </span>
 
         <div class="d-flex gap-1">
+          <ChangeBadge
+            :path="`${control.path}.${index}`"
+            :expanded="isExpanded(index)"
+          />
+
           <button
             type="button"
             class="btn btn-outline-secondary btn-sm"
@@ -319,5 +346,7 @@ function deleteEntry(
         />
       </div>
     </div>
+
+    <RemovedItems :path="control.path" />
   </fieldset>
 </template>

@@ -5,6 +5,7 @@
  * unknown values remain valid.
  */
 export const RECORD_TYPE_PRESETS = [
+  "advisory",
   "creation",
   "update",
   "analysis",
@@ -13,7 +14,6 @@ export const RECORD_TYPE_PRESETS = [
   "comment",
   "statement",
   "remediation",
-  "deprecation",
   "detection",
   "translation",
 ] as const;

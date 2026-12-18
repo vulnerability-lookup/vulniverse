@@ -42,25 +42,33 @@ def test_the_identifier_is_the_tracking_id(advisory: dict[str, Any]) -> None:
 
 def test_the_schema_url_is_fixed(advisory: dict[str, Any]) -> None:
     # What patch2vuln currently writes; CSAF 2.1 requires schema/csaf.json.
-    advisory["$schema"] = "https://docs.oasis-open.org/csaf/csaf/v2.1/csaf_json_schema.json"
+    advisory["$schema"] = (
+        "https://docs.oasis-open.org/csaf/csaf/v2.1/csaf_json_schema.json"
+    )
 
     assert [path for path, _ in errors(advisory)] == ["$schema"]
 
 
 def test_cvss_v3_is_checked_against_firsts_schema(advisory: dict[str, Any]) -> None:
-    advisory["vulnerabilities"][0]["metrics"][0]["content"]["cvss_v3"]["baseSeverity"] = "BOGUS"
+    advisory["vulnerabilities"][0]["metrics"][0]["content"]["cvss_v3"][
+        "baseSeverity"
+    ] = "BOGUS"
 
-    assert "vulnerabilities/0/metrics/0/content/cvss_v3/baseSeverity" in [path for path, _ in errors(advisory)]
+    assert "vulnerabilities/0/metrics/0/content/cvss_v3/baseSeverity" in [
+        path for path, _ in errors(advisory)
+    ]
 
 
 def test_cvss_v4_is_checked_against_firsts_schema(advisory: dict[str, Any]) -> None:
     metric = copy.deepcopy(advisory["vulnerabilities"][0]["metrics"][0])
-    metric["content"] = {"cvss_v4": {
-        "version": "4.0",
-        "vectorString": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
-        "baseScore": 9.3,
-        "baseSeverity": "CRITICAL",
-    }}
+    metric["content"] = {
+        "cvss_v4": {
+            "version": "4.0",
+            "vectorString": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+            "baseScore": 9.3,
+            "baseSeverity": "CRITICAL",
+        }
+    }
     advisory["vulnerabilities"][0]["metrics"].append(metric)
 
     assert errors(advisory) == []
@@ -73,10 +81,14 @@ def test_cvss_v4_is_checked_against_firsts_schema(advisory: dict[str, Any]) -> N
 def test_distribution_is_required(advisory: dict[str, Any]) -> None:
     del advisory["document"]["distribution"]
 
-    assert errors(advisory) == [("document/distribution", "'distribution' is a required property")]
+    assert errors(advisory) == [
+        ("document/distribution", "'distribution' is a required property")
+    ]
 
 
-def test_a_csaf_advisory_is_published_under_its_tracking_id(client, advisory: dict[str, Any]) -> None:
+def test_a_csaf_advisory_is_published_under_its_tracking_id(
+    client, advisory: dict[str, Any]
+) -> None:
     response = client.post(
         "/api/v1/records",
         json={"record": advisory, "profile": PROFILE, "isDraft": False},
@@ -89,14 +101,20 @@ def test_a_csaf_advisory_is_published_under_its_tracking_id(client, advisory: di
 def test_an_incomplete_csaf_draft_can_be_saved(client) -> None:
     response = client.post(
         "/api/v1/records",
-        json={"record": {"document": {"title": ""}}, "profile": PROFILE, "isDraft": True},
+        json={
+            "record": {"document": {"title": ""}},
+            "profile": PROFILE,
+            "isDraft": True,
+        },
     )
 
     assert response.status_code == 201
     assert response.get_json()["identifier"] is None
 
 
-def test_an_invalid_csaf_advisory_is_not_published(client, advisory: dict[str, Any]) -> None:
+def test_an_invalid_csaf_advisory_is_not_published(
+    client, advisory: dict[str, Any]
+) -> None:
     del advisory["document"]["distribution"]
 
     response = client.post(

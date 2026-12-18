@@ -1,5 +1,15 @@
 <script setup lang="ts">
 import {
+  useChangeClass,
+  useIsChanged,
+} from "../../core/changes";
+import ChangeBadge from "../common/ChangeBadge.vue";
+import ExpandAllButton from "../common/ExpandAllButton.vue";
+import ListCount from "../common/ListCount.vue";
+import RemovedItems from "../common/RemovedItems.vue";
+import ChangedField from "../common/ChangedField.vue";
+
+import {
   computed,
 } from "vue";
 
@@ -51,7 +61,7 @@ const items = computed(() => {
   >;
 });
 
-const { isExpanded, toggle } = useCollapsibleItems(
+const { isExpanded, toggle, allExpanded, toggleAll } = useCollapsibleItems(
   computed(() => items.value.length),
   computed(() => control.value.path),
 );
@@ -126,6 +136,13 @@ function controlFor(
   };
 }
 
+// Versions get their own renderer (versions/VersionsRenderer.vue).
+const versionsControl: ControlElement = {
+  type: "Control",
+  scope: "#/properties/versions",
+  options: { renderer: "vulniverse-versions" },
+};
+
 function itemPath(
   index: number,
 ): string {
@@ -141,6 +158,10 @@ function addAffected(): void {
     {},
   )?.();
 }
+
+// Marks what differs from the last save (core/changes.ts).
+const isChanged = useIsChanged();
+const changeClass = useChangeClass();
 </script>
 
 <template>
@@ -149,16 +170,27 @@ function addAffected(): void {
     class="mb-3"
   >
     <legend class="d-flex align-items-center justify-content-between h5">
-      {{ control.label }}
+      <span>
+        {{ control.label }}
+        <ListCount :count="items.length" />
+      </span>
 
-      <button
-        type="button"
-        class="btn btn-primary btn-sm"
-        :disabled="!control.enabled"
-        @click="addAffected"
-      >
-        + Add affected product
-      </button>
+      <div class="d-flex gap-1">
+        <ExpandAllButton
+          :count="items.length"
+          :all-expanded="allExpanded"
+          @toggle="toggleAll"
+        />
+
+        <button
+          type="button"
+          class="btn btn-outline-primary btn-sm"
+          :disabled="!control.enabled"
+          @click="addAffected"
+        >
+          + Add affected product
+        </button>
+      </div>
     </legend>
 
     <p
@@ -172,6 +204,7 @@ function addAffected(): void {
       v-for="(item, index) in items"
       :key="`${control.path}-${index}`"
       :data-path="`${control.path}.${index}`"
+      :class="changeClass(`${control.path}.${index}`)"
       class="card mb-3"
     >
       <div class="card-header d-flex justify-content-between align-items-center">
@@ -184,6 +217,11 @@ function addAffected(): void {
         </span>
 
         <div class="d-flex gap-1">
+          <ChangeBadge
+            :path="`${control.path}.${index}`"
+            :expanded="isExpanded(index)"
+          />
+
           <button
             type="button"
             class="btn btn-outline-secondary btn-sm"
@@ -211,6 +249,7 @@ function addAffected(): void {
           <div
             class="col-md-6"
             :data-path="`${control.path}.${index}.vendor`"
+            :class="{ 'editor-changed': isChanged(`${control.path}.${index}.vendor`) }"
           >
             <label
               :for="`${control.id}-${index}-vendor`"
@@ -233,6 +272,7 @@ function addAffected(): void {
           <div
             class="col-md-6"
             :data-path="`${control.path}.${index}.product`"
+            :class="{ 'editor-changed': isChanged(`${control.path}.${index}.product`) }"
           >
             <label
               :for="`${control.id}-${index}-product`"
@@ -255,10 +295,11 @@ function addAffected(): void {
         </div>
 
         <div class="row g-3 mb-3">
-          <div
+          <ChangedField
             v-for="key in detailFields"
             :key="key"
             class="col-md-4"
+            :path="`${itemPath(index)}.${key}`"
           >
             <dispatch-renderer
               :schema="control.schema"
@@ -268,13 +309,14 @@ function addAffected(): void {
               :renderers="control.renderers"
               :cells="control.cells"
             />
-          </div>
+          </ChangedField>
         </div>
 
-        <div
+        <ChangedField
           v-for="key in listFields"
           :key="key"
           class="mb-3"
+          :path="`${itemPath(index)}.${key}`"
         >
           <dispatch-renderer
             :schema="control.schema"
@@ -284,17 +326,21 @@ function addAffected(): void {
             :renderers="control.renderers"
             :cells="control.cells"
           />
-        </div>
+        </ChangedField>
 
-        <dispatch-renderer
-          :schema="control.schema"
-          :uischema="controlFor('versions')"
-          :path="itemPath(index)"
-          :enabled="control.enabled"
-          :renderers="control.renderers"
-          :cells="control.cells"
-        />
+        <ChangedField :path="`${itemPath(index)}.versions`">
+          <dispatch-renderer
+            :schema="control.schema"
+            :uischema="versionsControl"
+            :path="itemPath(index)"
+            :enabled="control.enabled"
+            :renderers="control.renderers"
+            :cells="control.cells"
+          />
+        </ChangedField>
       </div>
     </div>
+
+    <RemovedItems :path="control.path" />
   </fieldset>
 </template>

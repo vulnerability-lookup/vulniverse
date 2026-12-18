@@ -37,6 +37,13 @@ function sanitize(
   });
 }
 
+/** Markdown from a record (OSV details, supportingMedia) as sanitized HTML. */
+export function markdownToHtml(
+  markdown: string,
+): string {
+  return sanitize(marked.parse(markdown, { async: false }) as string);
+}
+
 /*
  * atob() alone mangles any character outside the Latin-1 range —
  * decoding the raw bytes and running them through TextDecoder is
@@ -101,13 +108,10 @@ export function describeMedia(
   }
 
   if (type === "text/markdown") {
-    const text = decodeTextValue(rawValue, media.base64);
-    const rawHtml = marked.parse(text, { async: false }) as string;
-
     return {
       kind: "html",
       type,
-      html: sanitize(rawHtml),
+      html: markdownToHtml(decodeTextValue(rawValue, media.base64)),
     };
   }
 

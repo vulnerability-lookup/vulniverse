@@ -1,5 +1,13 @@
 <script setup lang="ts">
 import {
+  useChangeClass,
+} from "../../../core/changes";
+import ChangeBadge from "../../common/ChangeBadge.vue";
+import ExpandAllButton from "../../common/ExpandAllButton.vue";
+import ListCount from "../../common/ListCount.vue";
+import RemovedItems from "../../common/RemovedItems.vue";
+
+import {
   computed,
   inject,
   ref,
@@ -91,7 +99,7 @@ const statements = computed(() => {
   return (control.value.data ?? []) as CpeStatement[];
 });
 
-const { isExpanded, toggle } = useCollapsibleItems(
+const { isExpanded, toggle, allExpanded, toggleAll } = useCollapsibleItems(
   computed(() => statements.value.length),
   computed(() => control.value.path),
 );
@@ -381,6 +389,9 @@ function statementLabel(
 
   return `Statement ${sIndex + 1} (${groupCount} ${groupCount === 1 ? "group" : "groups"})`;
 }
+
+// Marks what differs from the last save (core/changes.ts).
+const changeClass = useChangeClass();
 </script>
 
 <template>
@@ -389,16 +400,27 @@ function statementLabel(
     class="mb-3"
   >
     <legend class="d-flex align-items-center justify-content-between h5">
-      CPE Applicability
+      <span>
+        CPE Applicability
+        <ListCount :count="statements.length" />
+      </span>
 
-      <button
-        type="button"
-        class="btn btn-primary btn-sm"
-        :disabled="!control.enabled"
-        @click="addStatement"
-      >
-        + Add statement
-      </button>
+      <div class="d-flex gap-1">
+        <ExpandAllButton
+          :count="statements.length"
+          :all-expanded="allExpanded"
+          @toggle="toggleAll"
+        />
+
+        <button
+          type="button"
+          class="btn btn-outline-primary btn-sm"
+          :disabled="!control.enabled"
+          @click="addStatement"
+        >
+          + Add statement
+        </button>
+      </div>
     </legend>
 
     <p
@@ -452,6 +474,7 @@ function statementLabel(
       v-for="(statement, sIndex) in statements"
       :key="`${control.path}-${sIndex}`"
       :data-path="`${control.path}.${sIndex}`"
+      :class="changeClass(`${control.path}.${sIndex}`)"
       class="card mb-2"
     >
       <div class="card-header d-flex justify-content-between align-items-center">
@@ -460,6 +483,11 @@ function statementLabel(
         </span>
 
         <div class="d-flex gap-1">
+          <ChangeBadge
+            :path="`${control.path}.${sIndex}`"
+            :expanded="isExpanded(sIndex)"
+          />
+
           <button
             type="button"
             class="btn btn-outline-secondary btn-sm"
@@ -661,6 +689,8 @@ function statementLabel(
         </button>
       </div>
     </div>
+
+    <RemovedItems :path="control.path" />
 
     <CpeConditionDialog
       ref="conditionDialogRef"

@@ -26,11 +26,11 @@ import {
   normalizeError,
 } from "./errors";
 
-import { createEmptyRecord } from "./record";
+// The host gets a plain copy, not the editor's reactive record (see plainCopy).
+import { createEmptyRecord, plainCopy, withGenerator } from "./record";
 
 import {
   DEFAULT_PROFILE_ID,
-  getEditorProfile,
 } from "../profiles";
 
 interface EditorControllerOptions {
@@ -40,6 +40,8 @@ interface EditorControllerOptions {
   mode: Readonly<Ref<"create" | "edit">>;
   recordId: Readonly<Ref<string | undefined>>;
   profile: Readonly<Ref<string>>;
+  // A new record's starting content, instead of an empty one.
+  initialRecord?: Readonly<Ref<EditorDocument | undefined>>;
 
   onReady(): void;
   onLoaded(identifier: string): void;
@@ -72,7 +74,7 @@ export function useEditorController(
 
   const activeProfile = computed(
     () =>
-      getEditorProfile(
+      state.profiles.value.get(
         state.profile.value ??
           profile.value ??
           DEFAULT_PROFILE_ID,
@@ -95,19 +97,42 @@ export function useEditorController(
     () => Boolean(repository.value?.deleteRecord),
   );
 
+  function unknownProfile(profileId: string): Error {
+    return new Error(
+      `Unknown record profile: ${profileId}. It is neither built in nor one of the host's profiles.`,
+    );
+  }
+
+  function reportLoadError(error: Error): void {
+    state.loadError.value = error;
+    options.onError(error);
+  }
+
   async function load(): Promise<void> {
-    if (mode.value === "create") {
+    const identifier = mode.value === "create"
+      ? state.identifier.value
+      : recordId.value;
+
+    if (mode.value === "create" && !identifier) {
       state.clear();
 
+      if (!state.profiles.value.has(profile.value)) {
+        reportLoadError(unknownProfile(profile.value));
+        return;
+      }
+
+      const empty = createEmptyRecord(state.profiles.value.get(profile.value));
+      const initial = options.initialRecord?.value;
+
       state.replaceRecord(
-        createEmptyRecord(profile.value),
+        initial ? { ...empty, record: initial } : empty,
       );
 
       options.onReady();
       return;
     }
 
-    if (!recordId.value) {
+    if (!identifier) {
       const error = new Error(
         "Edit mode requires a record identifier.",
       );
@@ -118,14 +143,9 @@ export function useEditorController(
       return;
     }
 
+    // Hosts that bind properties after inserting the element (frameworks)
+    // set the repository a moment later: wait for it (see the watch below).
     if (!repository.value) {
-      const error = new Error(
-        "No repository has been configured.",
-      );
-
-      state.loadError.value = error;
-      options.onError(error);
-
       return;
     }
 
@@ -135,8 +155,14 @@ export function useEditorController(
     try {
       const loaded =
         await repository.value.loadRecord(
-          recordId.value,
+          identifier,
         );
+
+      // Not opened in another profile's form, or saved in another format.
+      if (!state.profiles.value.has(loaded.profile)) {
+        reportLoadError(unknownProfile(loaded.profile));
+        return;
+      }
 
       state.replaceRecord(loaded);
 
@@ -173,7 +199,7 @@ export function useEditorController(
     try {
       const result =
         await repository.value.validateRecord(
-          state.record.value,
+          plainCopy(state.record.value),
           state.profile.value ??
             DEFAULT_PROFILE_ID,
         );
@@ -224,17 +250,24 @@ export function useEditorController(
       state.profile.value ??
       DEFAULT_PROFILE_ID;
 
+    // A transition's document (saveOptions.document) is a change too.
+    const record = plainCopy(
+      !state.identifier.value || state.dirty.value || saveOptions.document
+        ? withGenerator(document)
+        : document,
+    );
+
     try {
       const saved =
         state.identifier.value
           ? await repository.value.updateRecord(
               state.identifier.value,
-              document,
+              record,
               currentProfile,
               isDraft,
             )
           : await repository.value.createRecord(
-              document,
+              record,
               currentProfile,
               isDraft,
             );
@@ -339,6 +372,17 @@ export function useEditorController(
     });
   }
 
+  // The first repository loads the record a missing one held up (not in
+  // create mode, whose empty record never waited and may be edited already).
+  watch(
+    repository,
+    async (current, previous) => {
+      if (current && !previous && !state.record.value) {
+        await load();
+      }
+    },
+  );
+
   watch(
     recordId,
     async (
@@ -346,6 +390,58 @@ export function useEditorController(
       previous,
     ) => {
       if (current !== previous) {
+        await load();
+      }
+    },
+  );
+
+  if (options.initialRecord) {
+    watch(
+      options.initialRecord,
+      async () => {
+        if (mode.value === "create") {
+          state.clear();
+          await load();
+        }
+      },
+    );
+  }
+
+  // The host's profiles arrived (or changed) after a load failed, e.g.
+  // on a profile only they define: try again. Not otherwise, so a host
+  // passing a new but equal array doesn't throw away an open record.
+  watch(
+    state.profiles,
+    async (profiles) => {
+      const open = state.profile.value;
+
+      // The host took away the open record's profile: nothing can show
+      // it now. The identifier stays, so a saved record reloads once the
+      // profile is back.
+      if (state.record.value && open && !profiles.has(open)) {
+        state.record.value = null;
+        reportLoadError(unknownProfile(open));
+        return;
+      }
+
+      if (state.loadError.value && !state.record.value) {
+        await load();
+      }
+    },
+  );
+
+  // A host sets `profile` after the editor started (always so for its own
+  // profiles, which only a property can pass): a new, unsaved record
+  // starts over in that profile. A saved one keeps its own.
+  watch(
+    profile,
+    async (current, previous) => {
+      if (
+        current !== previous &&
+        mode.value === "create" &&
+        !state.identifier.value
+      ) {
+        state.clear();
         await load();
       }
     },

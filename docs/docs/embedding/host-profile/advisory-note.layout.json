@@ -1,0 +1,15 @@
+{
+  "sections": [
+    { "id": "overview", "label": "Overview", "paths": ["id", "title", "severity", "summary"] },
+    { "id": "affected", "label": "Affected products", "paths": ["affected"] },
+    { "id": "references", "label": "References", "paths": ["references"] }
+  ],
+  "controlOptions": {
+    "id": { "readonly": true, "width": "short" },
+    "title": { "wrap": true },
+    "severity": { "width": "short" },
+    "summary": { "multi": true },
+    "affected": { "detail": "GENERATED", "showSortButtons": true, "elementLabelProp": "product" },
+    "references": { "showSortButtons": true }
+  }
+}

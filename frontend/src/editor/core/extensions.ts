@@ -2,6 +2,10 @@ import {
   computed,
 } from "vue";
 
+import {
+  ICONS,
+} from "../icons";
+
 import type {
   Component,
   Ref,
@@ -35,8 +39,11 @@ import {
 
 import {
   DEFAULT_PROFILE_ID,
-  getEditorProfile,
 } from "../profiles";
+
+import {
+  linkProfiles,
+} from "./context-profiles";
 
 interface EditorExtensionsOptions {
   state: EditorState;
@@ -59,18 +66,22 @@ interface EditorExtensionsOptions {
 export const BUILTIN_NAVIGATION_ITEMS = [
   {
     id: "editor",
+    icon: ICONS.editor,
     label: "Editor",
   },
   {
     id: "tree",
+    icon: ICONS.tree,
     label: "Tree",
   },
   {
     id: "preview",
+    icon: ICONS.preview,
     label: "Preview",
   },
   {
     id: "json",
+    icon: ICONS.json,
     label: "Advanced JSON",
   },
 ];
@@ -99,13 +110,13 @@ export function useEditorExtensions(
 
   const activeProfile =
     computed(() =>
-      getEditorProfile(
+      state.profiles.value.get(
         state.profile.value ?? DEFAULT_PROFILE_ID,
       ),
     );
 
   const context =
-    computed<EditorContext>(() => ({
+    computed<EditorContext>(() => linkProfiles({
       identifier:
         state.identifier.value,
 
@@ -121,7 +132,7 @@ export function useEditorExtensions(
         state.isDraft.value,
 
       ...(state.record.value ? { startTutorial } : {}),
-    }));
+    }, state.profiles.value));
 
   const visiblePanels =
     computed(() =>
@@ -139,6 +150,7 @@ export function useEditorExtensions(
         (panel) => ({
           id: panel.id,
           label: panel.label,
+          icon: panel.icon ?? ICONS.panel,
         }),
       ),
     );
@@ -224,18 +236,24 @@ export function useEditorExtensions(
     );
 
   const visibleLifecycleTransitions =
-    computed(() =>
-      resolveLifecycleTransitions(
+    computed(() => {
+      // An unknown profile is reported through the error event, not
+      // thrown here: it just brings no steps of its own.
+      const profile = state.profiles.value.has(state.profile.value ?? DEFAULT_PROFILE_ID)
+        ? activeProfile.value
+        : undefined;
+
+      return resolveLifecycleTransitions(
         repository.value?.lifecycleTransitions,
-        activeProfile.value.lifecycleTransitions,
-        activeProfile.value.replacesDefaultTransitions,
+        profile?.lifecycleTransitions,
+        profile?.replacesDefaultTransitions,
       ).filter(
         (transition) =>
           transition.isVisible?.(
             context.value,
           ) ?? true,
-      ),
-    );
+      );
+    });
 
   async function runAction(
     actionId: string,

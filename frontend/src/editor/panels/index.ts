@@ -27,6 +27,10 @@ import {
   vulnerabilityRecordsPanel,
 } from "./vulnerability-records";
 
+import {
+  mlGatewayPanel,
+} from "./ml-gateway";
+
 export const BUILTIN_PANELS:
   EditorPanel[] = [
     templatesPanel,
@@ -36,6 +40,7 @@ export const BUILTIN_PANELS:
     recordQualityPanel,
     patch2vulnPanel,
     vulnerabilityRecordsPanel,
+    mlGatewayPanel,
   ];
 
 
@@ -62,4 +67,5 @@ export {
 
 export {
   vulnerabilityRecordsPanel,
+  mlGatewayPanel,
 };

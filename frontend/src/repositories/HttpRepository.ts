@@ -1,5 +1,6 @@
 import type {
   CnaPublication,
+  CveRecord,
   EditorDocument,
   EditorRepository,
   LoadedRecord,
@@ -8,15 +9,18 @@ import type {
   Template,
   TemplateField,
   ValidationResult,
-  RecordQualityScore,
   CpeSuggestion,
   CpeVendorSuggestion,
   CpeProductSuggestion,
   CpeSearchParams,
   ConversionTarget,
+  AttackTechniquePrediction,
+  Patch2VulnContext,
   Patch2VulnJob,
   PublicRecord,
   Patch2VulnInput,
+  Patch2VulnResult,
+  SeverityPrediction,
   BackgroundJobEvent,
 } from "@/editor/contracts";
 
@@ -49,6 +53,49 @@ export interface RecordSummary {
   isDraft: boolean;
   updatedAt: string;
   createdBy: string | null;
+  organisation: { id: number; name: string };
+}
+
+/*
+ * Patch2Vuln batches (pages/Patch2Vuln*.vue): app-level too, the
+ * embeddable element only ever sees one record.
+ */
+export interface Patch2VulnBatchSummary {
+  id: number;
+  name: string;
+  profile: string;
+  createdAt: string;
+  createdBy: string | null;
+  total: number;
+  /** Queued or running. */
+  open: number;
+  completed: number;
+  /** Turned into a record, or dismissed. */
+  reviewed: number;
+}
+
+export type CandidateStatus =
+  | "queued" | "running" | "completed" | "failed" | "canceled" | "expired";
+
+export interface Patch2VulnCandidate {
+  id: number;
+  commitUrls: string[];
+  status: CandidateStatus;
+  title: string | null;
+  dismissed: boolean;
+  recordId: number | null;
+}
+
+export interface Patch2VulnBatch extends Patch2VulnBatchSummary {
+  candidates: Patch2VulnCandidate[];
+  /** Patch2Vuln couldn't be reached; statuses are the last known ones. */
+  refreshError: string | null;
+}
+
+export interface Patch2VulnCandidateResult extends Patch2VulnCandidate {
+  batchId: number;
+  profile: string;
+  result: Patch2VulnResult;
 }
 
 /** The backend addresses records by database id; the editor contract
@@ -59,6 +106,8 @@ interface RecordResponse {
   profile: string;
   record: EditorDocument;
   isDraft: boolean;
+  /** Counts saves; sent back with the next save (see `versions`). */
+  version: number;
 }
 
 function toLoadedRecord(response: RecordResponse): LoadedRecord {
@@ -116,44 +165,6 @@ function normalizeSuggestionFeatures(
   };
 }
 
-
-// Record quality
-
-interface RecordQualityApiCheck {
-  name: string;
-  pillar: string;
-  weight: number;
-  rule: string;
-  credit: number;
-  points: number;
-}
-
-interface RecordQualityApiPillar {
-  name: string;
-  label: string;
-  score: number;
-  maximum: number;
-}
-
-interface RecordQualityApiResponse {
-  score: number;
-  grade: string;
-  methodologyVersion: number;
-  methodologySince: string;
-  pillars: RecordQualityApiPillar[];
-  checks: RecordQualityApiCheck[];
-}
-
-function prettifyCheckName(
-  name: string,
-): string {
-  return name
-    .split("_")
-    .map(
-      (word) => word.charAt(0).toUpperCase() + word.slice(1),
-    )
-    .join(" ");
-}
 
 // CPE stuff
 
@@ -238,9 +249,30 @@ export class HttpRepository
     ...CLOSED_SUGGESTION_FEATURES,
   };
 
+  /*
+   * The version of each record as last loaded or saved here, sent with
+   * its next save: the backend refuses a save based on an outdated copy
+   * (someone else saved in between) instead of overwriting their work.
+   * Kept here, not in the editor contract, so hosts with their own
+   * repositories (Vulnerability-Lookup) are unaffected.
+   */
+  private readonly versions = new Map<string, number>();
+
+  /*
+   * The Patch2Vuln candidate the next new record is created from: sent
+   * with that createRecord, so the backend links the two.
+   */
+  candidateId: number | null = null;
+
   constructor(
     private readonly apiRoot = "/api/v1",
   ) { }
+
+  private remember(response: RecordResponse): LoadedRecord {
+    this.versions.set(String(response.id), response.version);
+
+    return toLoadedRecord(response);
+  }
 
   async listRecords(): Promise<RecordSummary[]> {
     const result = await this.request<{ records: RecordSummary[] }>(
@@ -248,6 +280,48 @@ export class HttpRepository
     );
 
     return result.records;
+  }
+
+  async listPatch2VulnBatches(): Promise<Patch2VulnBatchSummary[]> {
+    return (await this.request<{ batches: Patch2VulnBatchSummary[] }>(
+      "/patch2vuln/batches",
+    )).batches;
+  }
+
+  /** `commitUrls`: one list of commit URLs per vulnerability.
+   * `context`: the panel's optional fields, for every vulnerability. */
+  createPatch2VulnBatch(
+    name: string,
+    profile: string,
+    commitUrls: string[][],
+    context: Patch2VulnContext = {},
+  ): Promise<Patch2VulnBatchSummary> {
+    return this.request("/patch2vuln/batches", {
+      method: "POST",
+      body: JSON.stringify({ name, profile, commitUrls, context }),
+    });
+  }
+
+  getPatch2VulnBatch(id: number): Promise<Patch2VulnBatch> {
+    return this.request(`/patch2vuln/batches/${id}`);
+  }
+
+  async deletePatch2VulnBatch(id: number): Promise<void> {
+    await this.request(`/patch2vuln/batches/${id}`, { method: "DELETE" });
+  }
+
+  getPatch2VulnCandidate(id: number): Promise<Patch2VulnCandidateResult> {
+    return this.request(`/patch2vuln/candidates/${id}`);
+  }
+
+  setPatch2VulnCandidateDismissed(
+    id: number,
+    dismissed: boolean,
+  ): Promise<Patch2VulnCandidate> {
+    return this.request(`/patch2vuln/candidates/${id}/dismiss`, {
+      method: "POST",
+      body: JSON.stringify({ dismissed }),
+    });
   }
 
   async getCapabilities(): Promise<AppCapabilities> {
@@ -283,7 +357,7 @@ export class HttpRepository
   async loadRecord(
     identifier: string,
   ): Promise<LoadedRecord> {
-    return toLoadedRecord(await this.request<RecordResponse>(
+    return this.remember(await this.request<RecordResponse>(
       `/records/${encodeURIComponent(identifier)}`,
     ));
   }
@@ -293,7 +367,7 @@ export class HttpRepository
     profile: string,
     isDraft: boolean,
   ): Promise<LoadedRecord> {
-    return toLoadedRecord(await this.request<RecordResponse>(
+    const saved = this.remember(await this.request<RecordResponse>(
       "/records",
       {
         method: "POST",
@@ -301,9 +375,15 @@ export class HttpRepository
           record,
           profile,
           isDraft,
+          ...(this.candidateId === null ? {} : { candidateId: this.candidateId }),
         }),
       },
     ));
+
+    // Linked now; later records from this page are unrelated.
+    this.candidateId = null;
+
+    return saved;
   }
 
   async updateRecord(
@@ -312,7 +392,7 @@ export class HttpRepository
     profile: string,
     isDraft: boolean,
   ): Promise<LoadedRecord> {
-    return toLoadedRecord(await this.request<RecordResponse>(
+    return this.remember(await this.request<RecordResponse>(
       `/records/${encodeURIComponent(identifier)}`,
       {
         method: "PUT",
@@ -320,6 +400,8 @@ export class HttpRepository
           record,
           profile,
           isDraft,
+          // Absent for a record not loaded here; JSON drops undefined.
+          version: this.versions.get(identifier),
         }),
       },
     ));
@@ -377,6 +459,31 @@ export class HttpRepository
     );
   }
 
+
+  async classifySeverity(
+    description: string,
+  ): Promise<SeverityPrediction> {
+    return this.request<SeverityPrediction>(
+      "/ml-gateway/severity",
+      {
+        method: "POST",
+        body: JSON.stringify({ description }),
+      },
+    );
+  }
+
+  async classifyAttackTechniques(
+    description: string,
+    topK: number,
+  ): Promise<{ techniques: AttackTechniquePrediction[]; model?: string | null }> {
+    return this.request(
+      "/ml-gateway/attack-techniques",
+      {
+        method: "POST",
+        body: JSON.stringify({ description, topK }),
+      },
+    );
+  }
 
   async submitPatch2VulnJob(
     input: Patch2VulnInput,
@@ -680,7 +787,46 @@ export class HttpRepository
   ): Promise<CnaPublication> {
     return this.request<CnaPublication>(
       `/publish/${target}/${encodeURIComponent(recordIdentifier)}/publish`,
-      { method: "POST" },
+      {
+        method: "POST",
+        // The version this editor shows: the backend refuses to publish
+        // if the stored record is another one (see updateRecord).
+        body: JSON.stringify({ version: this.versions.get(recordIdentifier) }),
+      },
+    );
+  }
+
+  async getUpstreamCna(
+    target: PublicationTarget,
+    recordIdentifier: string,
+  ): Promise<CveRecord> {
+    const { record } = await this.request<{ record: CveRecord }>(
+      `/publish/${target}/${encodeURIComponent(recordIdentifier)}/upstream`,
+    );
+    return record;
+  }
+
+  async unlinkCna(
+    target: PublicationTarget,
+    recordIdentifier: string,
+  ): Promise<CnaPublication> {
+    return this.request<CnaPublication>(
+      `/publish/${target}/${encodeURIComponent(recordIdentifier)}`,
+      { method: "DELETE" },
+    );
+  }
+
+  async pullCna(
+    target: PublicationTarget,
+    recordIdentifier: string,
+    cveId: string,
+  ): Promise<{ publication: CnaPublication; record: CveRecord | null }> {
+    return this.request(
+      `/publish/${target}/${encodeURIComponent(recordIdentifier)}/pull`,
+      {
+        method: "POST",
+        body: JSON.stringify({ cveId }),
+      },
     );
   }
 
@@ -706,49 +852,6 @@ export class HttpRepository
       `/publish/${target}/${encodeURIComponent(recordIdentifier)}/abort`,
       { method: "POST" },
     );
-  }
-
-  async scoreRecordQuality(
-    record: EditorDocument,
-    profile: string,
-  ): Promise<RecordQualityScore> {
-    const response = await this.request<RecordQualityApiResponse>(
-      "/record-quality",
-      {
-        method: "POST",
-        body: JSON.stringify({
-          record,
-          profile,
-        }),
-      },
-    );
-
-    return {
-      score: response.score,
-      grade: response.grade,
-      methodologyVersion: response.methodologyVersion,
-
-      pillars: response.pillars.map(
-        (pillar) => ({
-          id: pillar.name,
-          label: pillar.label,
-          points: pillar.score,
-          maximum: pillar.maximum,
-        }),
-      ),
-
-      checks: response.checks.map(
-        (check) => ({
-          id: check.name,
-          label: prettifyCheckName(check.name),
-          pillar: check.pillar,
-          credit: check.credit,
-          weight: check.weight,
-          points: check.points,
-          rule: check.rule,
-        }),
-      ),
-    };
   }
 
   /*

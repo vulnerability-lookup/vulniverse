@@ -73,7 +73,11 @@ const {
         True
       </option>
 
-      <option value="false">
+      <!-- A field that only allows true (e.g. a draft marker) is removed with "Not set". -->
+      <option
+        v-if="control.schema.const !== true"
+        value="false"
+      >
         False
       </option>
     </select>

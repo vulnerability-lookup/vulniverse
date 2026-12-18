@@ -33,7 +33,7 @@ jobs:
         run: uv sync --extra gcve
 
       - name: ruff
-        run: uv run ruff check .
+        run: uv run ruff check . && uv run ruff format --check .
 
       - name: mypy
         run: uv run mypy .
@@ -68,7 +68,7 @@ jobs:
         run: uvx pytest -q
 
   frontend:
-    name: Frontend (lint, build)
+    name: Frontend (lint, test, build)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -90,7 +90,8 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Unit tests
+        run: npm run test:unit -- --run
+
       - name: Type-check and build
         run: npm run build
-
-      # No frontend unit-test step yet

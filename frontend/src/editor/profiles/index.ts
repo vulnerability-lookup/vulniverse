@@ -4,9 +4,15 @@ import {
 
 
 export {
+  BUILTIN_PROFILE_REGISTRY,
+  createProfileRegistry,
   DEFAULT_PROFILE_ID,
   EDITOR_PROFILES,
   getEditorProfile,
+} from "./registry";
+
+export type {
+  ProfileRegistry,
 } from "./registry";
 
 

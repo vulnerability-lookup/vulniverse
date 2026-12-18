@@ -172,10 +172,14 @@ def schema_resources(profile: dict[str, Any]) -> Registry:
         with (SCHEMAS_ROOT / path).open(encoding="utf-8") as schema_file:
             contents = json.load(schema_file)
 
-        specification = specification_with(
-            contents.get("$schema", ""),
-            default=DRAFT202012,
-        ) if isinstance(contents, dict) else DRAFT202012
+        specification = (
+            specification_with(
+                contents.get("$schema", ""),
+                default=DRAFT202012,
+            )
+            if isinstance(contents, dict)
+            else DRAFT202012
+        )
 
         loaded.append((url, specification.create_resource(contents)))
 
@@ -529,7 +533,6 @@ MANDATORY_RELATIONSHIP_RECORD_TYPES = {
     "comment",
     "statement",
     "remediation",
-    "deprecation",
     "detection",
     "translation",
 }
@@ -678,7 +681,61 @@ def validate_gcve_semantics(
                         }
                     )
 
+        errors.extend(identifier_warnings(path, value))
+
     return errors
+
+
+def identifier_warnings(
+    path: tuple[Any, ...],
+    entries: list[Any],
+) -> list[dict[str, Any]]:
+    """BCP-05 1.8's identifier rules for one x_gcve array. Warnings, so
+    records saved before these rules existed can still be saved."""
+    advisories = [
+        index
+        for index, entry in enumerate(entries)
+        if isinstance(entry, dict) and entry.get("recordType") == "advisory"
+    ]
+
+    def warning(at: tuple[Any, ...], message: str) -> dict[str, Any]:
+        return {
+            "path": [*at],
+            "schemaPath": [],
+            "message": message,
+            "validator": "gcve-bcp-05",
+            "severity": "warning",
+        }
+
+    if len(advisories) > 1:
+        return [
+            warning(
+                (*path, index, "recordType"),
+                "A record may contain only one advisory entry.",
+            )
+            for index in advisories[1:]
+        ]
+
+    if advisories:
+        record_id = entries[advisories[0]].get("vulnId")
+        return [
+            warning(
+                (*path, index, "vulnId"),
+                f"Every entry must use the advisory's vulnId {record_id!r}.",
+            )
+            for index, entry in enumerate(entries)
+            if isinstance(entry, dict) and entry.get("vulnId") != record_id
+        ]
+
+    if len(entries) > 1:
+        return [
+            warning(
+                path,
+                "A record without an advisory entry must contain exactly one entry.",
+            )
+        ]
+
+    return []
 
 
 # Dispatches on manifest.json's per-profile "semanticValidator" id,
@@ -691,6 +748,17 @@ SEMANTIC_VALIDATORS: dict[
     "gcve-bcp-05": validate_gcve_semantics,
     "csaf-2.1": validate_csaf_mandatory,
 }
+
+
+def not_required_paths(profile: dict[str, Any]) -> frozenset[str]:
+    """validation.notRequired in the manifest: dotted paths of fields the
+    base schema requires but this profile doesn't (GCVE records have no
+    CVE ID). Their "required" errors are dropped here; a value that's
+    present is still checked. The editor schema generator drops them
+    from its required lists the same way."""
+    validation = profile.get("validation")
+    paths = validation.get("notRequired", []) if isinstance(validation, dict) else []
+    return frozenset(path for path in paths if isinstance(path, str))
 
 
 def validate_record(
@@ -713,7 +781,15 @@ def validate_record(
             )
         )
 
-    errors = [shape_error(error) for error in base_errors]
+    not_required = not_required_paths(profile)
+    errors = [
+        shaped
+        for shaped in (shape_error(error) for error in base_errors)
+        if not (
+            shaped["validator"] == "required"
+            and ".".join(map(str, shaped["path"])) in not_required
+        )
+    ]
 
     semantic_validator_id = profile.get("semanticValidator")
 

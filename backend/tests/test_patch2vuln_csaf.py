@@ -87,7 +87,10 @@ def test_conversion_keeps_2_1_fields() -> None:
 def test_cwe_release_prefers_a_release_with_the_same_name() -> None:
     # CWE-79 was renamed in 4.21: the old name belongs to 4.20.
     assert cwe_release("79", XSS) == "4.20"
-    assert cwe_release("79", "Improper Neutralization of Input During Web Page Generation") == "5.0"
+    assert (
+        cwe_release("79", "Improper Neutralization of Input During Web Page Generation")
+        == "5.0"
+    )
     # No release has this name: the newest one, so 6.1.11 shows the real name.
     assert cwe_release("79", "Some other name") == "5.0"
     assert cwe_release("999999", "Unknown") is None
@@ -98,9 +101,13 @@ def test_cvss_scores_are_checked_exactly() -> None:
     # says multipleOf 0.1, so a third of all valid scores used to fail.
     from vulniverse_api.services.record_validation import validator_class_for
 
-    validator = validator_class_for({"type": "number", "multipleOf": 0.1})({"type": "number", "multipleOf": 0.1})
+    validator = validator_class_for({"type": "number", "multipleOf": 0.1})(
+        {"type": "number", "multipleOf": 0.1}
+    )
 
-    assert [score / 10 for score in range(101) if not validator.is_valid(score / 10)] == []
+    assert [
+        score / 10 for score in range(101) if not validator.is_valid(score / 10)
+    ] == []
     assert not validator.is_valid(5.35)
 
 

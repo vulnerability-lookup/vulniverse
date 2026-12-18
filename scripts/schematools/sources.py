@@ -201,7 +201,21 @@ def gcve_profile(existing: JsonObject, versions: Mapping[str, str]) -> JsonObjec
             "autoAdditionalPropertiesFrom": "containers.cna",
         },
     )
-    profile.setdefault("validation", {"preferredRootBranch": {"keyword": "oneOf", "index": 0}})
+    profile.setdefault(
+        "validation",
+        {
+            # CVE requirements a GCVE record doesn't have to meet: its ID
+            # is x_gcve[].vulnId, and the CVE Program's assigner and
+            # provider IDs don't apply (GCVE-BCP-05). See notRequired in
+            # backend/.../record_validation.py and schematools/authoring.py.
+            "notRequired": [
+                "cveMetadata.cveId",
+                "cveMetadata.assignerOrgId",
+                "containers.cna.providerMetadata",
+            ],
+            "preferredRootBranch": {"keyword": "oneOf", "index": 0},
+        },
+    )
     profile.setdefault("identifier", {"strategy": "gcve"})
     return profile
 

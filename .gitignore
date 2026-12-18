@@ -16,6 +16,7 @@ frontend/coverage/
 docs/.venv/
 docs/.cache/
 docs/site/
+frontend/scripts/videos/
 
 # Environment
 .env
@@ -35,3 +36,6 @@ config/vulniverse.toml
 .claude/scheduled_tasks.lock
 .claude/worktrees/
 .claude/plans/
+
+# The npm package's bundle is built and copied in by CI (build-element.yml).
+packages/editor/dist/

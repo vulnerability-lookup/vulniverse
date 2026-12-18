@@ -5,6 +5,7 @@ import {
   onMounted,
   ref,
   shallowRef,
+  watch,
 } from "vue";
 
 import type {
@@ -15,18 +16,32 @@ import type {
 } from "../../contracts";
 
 import {
+  stopBackgroundWatch,
+  watchInBackground,
+} from "./background-watch";
+
+import {
   useEditorContext,
   useEditorRepository,
 } from "../../core/context";
 
 import {
-  mergeGcveExtensions,
-} from "../../gcve";
+  applyCveFields as copyCveFields,
+  applyOsvFields as copyOsvFields,
+  CVE_FIELDS,
+  OSV_FIELDS,
+} from "./apply";
 
 import {
   recallJob,
   rememberJob,
 } from "./job-storage";
+
+import {
+  githubCommit,
+  MAX_PATCH_INPUTS,
+  repositoryOfCommitUrl,
+} from "./commit-url";
 
 
 const props = defineProps<{
@@ -45,13 +60,51 @@ const supported = computed(() =>
 
 // Input state
 const commitUrls = ref("");
+
+// Checked as typed, with the backends' rules, instead of after submitting.
+const urlLines = computed(() => commitUrls.value.split("\n").map((url) => url.trim()));
+const inputProblem = computed(() => {
+  const invalid = urlLines.value.flatMap((url, index) => url && !githubCommit(url) ? [index + 1] : []);
+  const inputs = urlLines.value.filter(Boolean).length + files.value.length;
+
+  if (invalid.length === 1) return `Line ${invalid[0]} is not a GitHub commit URL.`;
+  if (invalid.length > 1) return `Lines ${invalid.join(", ")} are not GitHub commit URLs.`;
+  if (inputs > MAX_PATCH_INPUTS) return `${inputs} patches; at most ${MAX_PATCH_INPUTS} per analysis.`;
+
+  return null;
+});
 const files = ref<File[]>([]);
 
 const vendor = ref("");
 const product = ref("");
+
+// Vendor and product follow the first commit URL's owner and repository,
+// unless the user typed their own.
+const filledVendor = ref("");
+const filledProduct = ref("");
+// The hint under the fields, while either still holds the URL's value.
+const autofilled = computed(() => (
+  (vendor.value !== "" && vendor.value === filledVendor.value)
+  || (product.value !== "" && product.value === filledProduct.value)
+));
+
+watch(commitUrls, (text) => {
+  const found = repositoryOfCommitUrl(text.split("\n")[0] ?? "");
+  if (!found) {
+    return;
+  }
+  if (vendor.value === filledVendor.value) {
+    vendor.value = filledVendor.value = found.owner;
+  }
+  if (product.value === filledProduct.value) {
+    product.value = filledProduct.value = found.repo;
+  }
+});
 const affectedVersion = ref("");
 const fixedVersion = ref("");
 const versionType = ref("");
+// Added to the model's instructions, e.g. what to focus on.
+const prompt = ref("");
 const packageUrl = ref("");
 
 // OSV and CSAF records apply patch2vuln's OSV or CSAF output instead of
@@ -145,42 +198,40 @@ const generatedRecord = computed(
 );
 
 
-const isRunning = computed(
-  () =>
-    submitting.value ||
-    job.value?.status === "queued" ||
-    job.value?.status === "running",
+const jobIsActive = computed(
+  () => job.value?.status === "queued" || job.value?.status === "running",
 );
+const isRunning = computed(() => submitting.value || jobIsActive.value);
 
+const createdAt = computed(() => Date.parse(job.value?.createdAt ?? ""));
+const finishedAt = computed(() => Date.parse(job.value?.finishedAt ?? ""));
+const submittedTime = computed(() =>
+  Number.isFinite(createdAt.value)
+    ? new Date(createdAt.value).toLocaleString()
+    : null,
+);
+const showLiveElapsed = computed(() =>
+  submittedTime.value !== null && jobIsActive.value && !Number.isFinite(finishedAt.value),
+);
+const now = ref(Date.now());
 
-// Supported CNA fields for selective merging.
-const CVE_FIELDS = [
-  { id: "title", label: "Title" },
-  { id: "descriptions", label: "Descriptions" },
-  { id: "affected", label: "Affected products" },
-  { id: "problemTypes", label: "CWE classifications" },
-  { id: "metrics", label: "CVSS metrics" },
-  { id: "solutions", label: "Solutions" },
-  { id: "references", label: "References" },
-  { id: "impacts", label: "Impacts / CAPEC" },
-  { id: "credits", label: "Credits" },
-  { id: "cpeApplicability", label: "CPE applicability" },
-  { id: "x_gcve", label: "GCVE metadata / AI provenance" },
-] as const;
+watch(showLiveElapsed, (live, _previous, onCleanup) => {
+  if (!live) return;
 
-// Top-level OSV fields. id, schema_version, modified, published and
-// withdrawn are never offered: they belong to this record, not to the
-// generated one.
-const OSV_FIELDS = [
-  { id: "summary", label: "Summary" },
-  { id: "details", label: "Details" },
-  { id: "aliases", label: "Aliases" },
-  { id: "affected", label: "Affected packages" },
-  { id: "severity", label: "Severity (CVSS)" },
-  { id: "references", label: "References" },
-  { id: "credits", label: "Credits" },
-  { id: "database_specific", label: "Database specific (CWE, CAPEC, SSVC, GCVE)" },
-] as const;
+  now.value = Date.now();
+  const timer = setInterval(() => { now.value = Date.now(); }, 1000);
+  onCleanup(() => clearInterval(timer));
+});
+
+const elapsedTime = computed(() => {
+  const end = showLiveElapsed.value ? now.value : finishedAt.value;
+  if (!Number.isFinite(createdAt.value) || !Number.isFinite(end)) return null;
+
+  const seconds = Math.max(0, Math.floor((end - createdAt.value) / 1000));
+  return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+    .map((part) => String(part).padStart(2, "0"))
+    .join(":");
+});
 
 // CSAF parts. tracking, publisher, distribution, category and lang are
 // never offered: they belong to this advisory (and patch2vuln only has
@@ -196,29 +247,9 @@ const fields = computed<readonly { id: string; label: string }[]>(
   () => isOsv.value ? OSV_FIELDS : isCsaf.value ? CSAF_FIELDS : CVE_FIELDS,
 );
 
-const PROTECTED_FIELDS = new Set([
-  "providerMetadata",
-  "datePublic",
-  "dateUpdated",
-  "dateAssigned",
-  "rejectedReasons",
-  "replacedBy",
-]);
-
 const selectedFields = ref<string[]>(
   fields.value.map((field) => field.id),
 );
-
-// handle gcve extensions
-function mergeGeneratedGcve(
-  current: CveRecord,
-  generated: CveRecord,
-): boolean {
-  return mergeGcveExtensions(
-    current,
-    generated.containers?.cna?.x_gcve ?? [],
-  );
-}
 
 // Handle uploaded files.
 function onFileChange(event: Event): void {
@@ -257,7 +288,11 @@ async function refreshJob(jobId: string): Promise<void> {
       return;
     }
 
-    job.value = result;
+    job.value = {
+      ...result,
+      createdAt: result.createdAt ?? job.value.createdAt,
+      finishedAt: result.finishedAt ?? job.value.finishedAt,
+    };
     error.value = null;
     statusReceived();
 
@@ -322,10 +357,11 @@ function startWatchingJob(jobId: string): void {
         event.status === "failed" ||
         event.status === "canceled"
       ) {
-        // Update status immediately.
         job.value = {
           jobId,
           status: event.status,
+          createdAt: event.createdAt ?? job.value.createdAt,
+          finishedAt: event.finishedAt,
         };
 
         // Close the stream.
@@ -344,6 +380,7 @@ function startWatchingJob(jobId: string): void {
           ...job.value,
           status: event.status,
           workerAvailable: event.workerAvailable,
+          createdAt: event.createdAt ?? job.value.createdAt,
         };
       }
 
@@ -387,7 +424,7 @@ async function pollJob(
       return;
     }
 
-    job.value = result;
+    job.value = { ...result, createdAt: result.createdAt ?? job.value.createdAt };
     error.value = null;
     statusReceived();
 
@@ -408,7 +445,7 @@ async function pollJob(
     if ((err as { status?: number }).status === 404) {
       // The job is gone (expired after 24 h, or deleted): nothing to wait for.
       error.value = "This analysis is no longer available. Start a new one.";
-      job.value = { jobId, status: "failed" };
+      job.value = { jobId, status: "failed", createdAt: job.value.createdAt };
       statusReceived();
       return;
     }
@@ -463,6 +500,7 @@ async function submit(): Promise<void> {
           osvEcosystem: isOsv.value ? osvEcosystem.value : "",
           fixedVersion: fixedVersion.value,
           versionType: versionType.value,
+          prompt: prompt.value.trim(),
         },
       });
 
@@ -511,7 +549,7 @@ async function cancel(): Promise<void> {
       void refreshJob(jobId);
     } else if (result.status !== "queued" && result.status !== "running") {
       stopWatchingJob();
-      job.value = { jobId, status: result.status };
+      job.value = { ...job.value, ...result };
     }
     // Still running: keep watching until it reports "canceled".
   } catch (err) {
@@ -542,46 +580,7 @@ function applyCveFields(): number | null {
     return null;
   }
 
-  current.containers ??= {};
-  current.containers.cna ??= {};
-
-  const source = generated.containers.cna;
-  const target = current.containers.cna;
-
-  let count = 0;
-
-  for (const field of selectedFields.value) {
-    // Handle GCVE metadata independently.
-    if (field === "x_gcve") {
-      if (mergeGeneratedGcve(current, generated)) {
-        count++;
-      }
-
-      continue;
-    }
-
-    // Do not overwrite provider or lifecycle metadata.
-    if (PROTECTED_FIELDS.has(field)) {
-      continue;
-    }
-
-    if (!Object.prototype.hasOwnProperty.call(source, field)) {
-      continue;
-    }
-
-    const value = source[field];
-
-    if (value === undefined) {
-      continue;
-    }
-
-    // Works with Vue proxies and creates missing fields.
-    target[field] = JSON.parse(JSON.stringify(value));
-
-    count++;
-  }
-
-  return count;
+  return copyCveFields(current, generated, selectedFields.value);
 }
 
 
@@ -594,21 +593,11 @@ function applyOsvFields(): number | null {
     return null;
   }
 
-  const target = props.context.record as Record<string, unknown>;
-
-  let count = 0;
-
-  for (const field of selectedFields.value) {
-    if (generated[field] === undefined) {
-      continue;
-    }
-
-    target[field] = JSON.parse(JSON.stringify(generated[field]));
-
-    count++;
-  }
-
-  return count;
+  return copyOsvFields(
+    props.context.record as Record<string, unknown>,
+    generated,
+    selectedFields.value,
+  );
 }
 
 
@@ -679,6 +668,8 @@ function applyResult(): void {
 // Resume polling when reopening the panel.
 onMounted(() => {
   mounted = true;
+  // The panel watches its job itself again.
+  stopBackgroundWatch(editor);
 
   const savedJobId = recallJob(editor, props.context.identifier);
 
@@ -698,6 +689,14 @@ onBeforeUnmount(() => {
   clearTimeout(longOutageTimer);
   //stopPolling();
   stopWatchingJob();
+
+  // Still running: keep an eye on it, so the editor can say when it's done
+  // while another panel or section is open.
+  const getJob = repository.value?.getPatch2VulnJob?.bind(repository.value);
+
+  if (jobIsActive.value && job.value && getJob) {
+    watchInBackground(editor, job.value.jobId, getJob);
+  }
 });
 </script>
 
@@ -726,12 +725,26 @@ onBeforeUnmount(() => {
         <textarea
           v-model="commitUrls"
           class="form-control"
+          :class="{ 'is-invalid': inputProblem }"
           rows="3"
           placeholder="https://github.com/owner/repo/commit/..."
+          aria-describedby="patch2vuln-commits-help patch2vuln-input-problem"
+          :aria-invalid="inputProblem !== null"
           :disabled="isRunning"
         />
 
-        <div class="form-text">
+        <div
+          v-if="inputProblem"
+          id="patch2vuln-input-problem"
+          class="invalid-feedback"
+        >
+          ⚠ {{ inputProblem }}
+        </div>
+
+        <div
+          id="patch2vuln-commits-help"
+          class="form-text"
+        >
           One URL per line. Multiple commits must relate
           to the same vulnerability.
         </div>
@@ -756,24 +769,37 @@ onBeforeUnmount(() => {
 
       <h6>Additional context (optional)</h6>
 
-      <div class="mb-3">
-        <label class="form-label">Vendor</label>
+      <div class="row mb-3">
+        <div class="col-md-6">
+          <label class="form-label">Vendor</label>
 
-        <input
-          v-model="vendor"
-          class="form-control"
-          :disabled="isRunning"
+          <input
+            v-model="vendor"
+            class="form-control"
+            :disabled="isRunning"
+            :aria-describedby="autofilled ? 'patch2vuln-autofilled' : undefined"
+          >
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label">Product</label>
+
+          <input
+            v-model="product"
+            class="form-control"
+            :disabled="isRunning"
+            :aria-describedby="autofilled ? 'patch2vuln-autofilled' : undefined"
+          >
+        </div>
+
+        <div
+          v-if="autofilled"
+          id="patch2vuln-autofilled"
+          class="col-12 form-text"
         >
-      </div>
-
-      <div class="mb-3">
-        <label class="form-label">Product</label>
-
-        <input
-          v-model="product"
-          class="form-control"
-          :disabled="isRunning"
-        >
+          Filled in from the commit URL. Change them if the real names
+          differ.
+        </div>
       </div>
 
       <div class="row mb-3">
@@ -872,11 +898,40 @@ onBeforeUnmount(() => {
         </select>
       </div>
 
+      <div class="mb-3">
+        <label
+          for="patch2vuln-prompt"
+          class="form-label"
+        >
+          Additional instructions <span class="text-secondary">(optional)</span>
+        </label>
+
+        <textarea
+          id="patch2vuln-prompt"
+          v-model="prompt"
+          class="form-control"
+          rows="3"
+          maxlength="16000"
+          placeholder="e.g. The session cookie is attacker-controlled. Focus on the authentication impact."
+          aria-describedby="patch2vuln-prompt-help"
+          :disabled="isRunning"
+        />
+
+        <div
+          id="patch2vuln-prompt-help"
+          class="form-text"
+        >
+          Added to the model's instructions: context the patch doesn't show,
+          or what to focus on. The generated record still needs review.
+        </div>
+      </div>
+
       <button
         type="button"
         class="btn btn-primary"
         :disabled="
           isRunning ||
+          inputProblem !== null ||
           (!commitUrls.trim() && files.length === 0)
         "
         @click="submit"
@@ -921,6 +976,14 @@ onBeforeUnmount(() => {
         <p v-else>
           Status:
           <strong>{{ job.status }}</strong>
+        </p>
+
+        <p
+          v-if="submittedTime"
+          class="small text-secondary"
+        >
+          Submitted <time :datetime="job.createdAt">{{ submittedTime }}</time>
+          <span v-if="elapsedTime"> · Elapsed {{ elapsedTime }}</span>
         </p>
 
         <div

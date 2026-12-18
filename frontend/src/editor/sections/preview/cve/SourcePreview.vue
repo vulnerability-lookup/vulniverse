@@ -2,6 +2,21 @@
 import SupportingMediaPreview from
   "./SupportingMediaPreview.vue";
 
+import SsvcPreview from
+  "../common/SsvcPreview.vue";
+
+import {
+  severityClass,
+  versionStatusClass,
+  vulnerableClass,
+} from "../common/tones";
+
+import {
+  describeOtherMetric,
+  versionRangeLabel,
+  withoutRepeatedId,
+} from "./labels";
+
 import type {
   SupportingMediaItem,
 } from "./supporting-media";
@@ -13,6 +28,7 @@ import type {
 
 import {
   formatDate,
+  formatDay,
   formatValue,
   formatValueJson,
   isComplexValue,
@@ -170,32 +186,7 @@ function versionsOf(
 function versionLabel(
   version: AnyRecord,
 ): string {
-  const parts: string[] = [];
-
-  if (version.version) {
-    parts.push(
-      String(
-        version.version,
-      ),
-    );
-  }
-
-  if (version.lessThan) {
-    parts.push(
-      `< ${version.lessThan}`,
-    );
-  }
-
-  if (version.lessThanOrEqual) {
-    parts.push(
-      `<= ${version.lessThanOrEqual}`,
-    );
-  }
-
-  return (
-    parts.join(" ")
-    || "(unspecified version)"
-  );
+  return versionRangeLabel(version);
 }
 
 
@@ -304,7 +295,7 @@ interface DescribedMetric {
   vectorString?: string;
   baseScore?: number;
   baseSeverity?: string;
-  otherContent?: string;
+  other?: ReturnType<typeof describeOtherMetric>;
 }
 
 
@@ -360,22 +351,11 @@ function describeMetric(
       | undefined;
 
   if (other) {
-    return {
-      label:
-        (
-          other.type as
-            | string
-            | undefined
-        )
-        ?? "Other",
+    const described = describeOtherMetric(other);
 
-      otherContent:
-        typeof other.content ===
-        "string"
-          ? other.content
-          : JSON.stringify(
-              other.content,
-            ),
+    return {
+      label: described.label,
+      other: described,
     };
   }
 
@@ -383,6 +363,30 @@ function describeMetric(
     label:
       "Unrecognized format",
   };
+}
+
+
+// "10.0" like the CVSS specification writes scores.
+function scoreText(score: unknown): string {
+  return typeof score === "number" ? score.toFixed(1) : String(score ?? "");
+}
+
+
+function ssvcOf(metric: AnyRecord) {
+  const other = describeMetric(metric).other;
+  return other?.kind === "ssvc" ? other.decisions : undefined;
+}
+
+
+function kevOf(metric: AnyRecord) {
+  const other = describeMetric(metric).other;
+  return other?.kind === "kev" ? other : undefined;
+}
+
+
+function otherTextOf(metric: AnyRecord) {
+  const other = describeMetric(metric).other;
+  return other?.kind === "text" ? other.text : undefined;
 }
 
 
@@ -586,7 +590,7 @@ function isEmptySource(
               :key="index"
               class="mb-2"
             >
-              <span class="badge text-bg-light text-secondary border me-2">
+              <span class="badge bg-body-tertiary text-secondary border me-2">
                 {{ entry.lang }}
               </span>
 
@@ -618,11 +622,10 @@ function isEmptySource(
                 v-for="(description, descIndex) in problemTypeDescriptionsOf(problemType)"
                 :key="descIndex"
               >
-                {{
-                  description.cweId
-                    ? `${description.cweId} — `
-                    : ""
-                }}{{ description.description }}
+                <span
+                  v-if="description.cweId"
+                  class="fw-semibold"
+                >{{ description.cweId }}: </span>{{ withoutRepeatedId(description.cweId, description.description) }}
               </span>
             </li>
           </ul>
@@ -650,7 +653,7 @@ function isEmptySource(
               class="small text-secondary"
             >
               Default status:
-              {{ item.defaultStatus }}
+              <span :class="['badge fw-normal', versionStatusClass(item.defaultStatus)]">{{ item.defaultStatus }}</span>
             </div>
 
             <ul
@@ -662,8 +665,10 @@ function isEmptySource(
                 :key="versionIndex"
               >
                 {{ versionLabel(version) }}
-                —
-                {{ version.status }}
+                <span
+                  v-if="version.status"
+                  :class="['badge fw-normal ms-1', versionStatusClass(version.status)]"
+                >{{ version.status }}</span>
               </li>
             </ul>
           </div>
@@ -707,8 +712,7 @@ function isEmptySource(
                     {{ match.criteria }}
                   </code>
 
-                  <span class="text-secondary">
-                    —
+                  <span :class="['badge fw-normal ms-1', vulnerableClass(match.vulnerable !== false)]">
                     {{
                       match.vulnerable === false
                         ? "not vulnerable"
@@ -735,18 +739,18 @@ function isEmptySource(
               :key="index"
             >
               <span
-                v-if="impact.capecId"
-                class="text-secondary"
-              >
-                {{ impact.capecId }}
-                —
-              </span>
+                v-if="impact.capecId && !impactDescriptionsOf(impact).length"
+                class="fw-semibold"
+              >{{ impact.capecId }}</span>
 
               <div
                 v-for="(description, descIndex) in impactDescriptionsOf(impact)"
                 :key="descIndex"
               >
-                {{ description.value }}
+                <span
+                  v-if="impact.capecId && descIndex === 0"
+                  class="fw-semibold"
+                >{{ impact.capecId }}: </span>{{ withoutRepeatedId(impact.capecId, description.value) }}
 
                 <SupportingMediaPreview
                   v-for="(media, mediaIndex) in supportingMediaOf(description)"
@@ -771,34 +775,46 @@ function isEmptySource(
             :key="index"
             class="mb-2"
           >
-            <template
-              v-if="describeMetric(metric).otherContent === undefined"
-            >
-              <span class="badge text-bg-secondary me-2">
-                {{ describeMetric(metric).label }}
-              </span>
+            <span :class="['badge me-2', kevOf(metric) ? 'text-bg-danger' : 'text-bg-secondary']">
+              {{ describeMetric(metric).label }}
+            </span>
 
+            <SsvcPreview
+              v-if="ssvcOf(metric)"
+              :decisions="ssvcOf(metric)!"
+            />
+
+            <template v-else-if="kevOf(metric)">
+              In CISA's Known Exploited Vulnerabilities catalog since
+              {{ formatDay(kevOf(metric)!.dateAdded) }}
+              <a
+                v-if="safeUrl(kevOf(metric)!.reference)"
+                class="ms-1"
+                :href="safeUrl(kevOf(metric)!.reference)"
+                target="_blank"
+                rel="noopener noreferrer"
+              >catalog entry</a>
+            </template>
+
+            <span
+              v-else-if="otherTextOf(metric) !== undefined"
+              class="small"
+            >
+              {{ otherTextOf(metric) }}
+            </span>
+
+            <template v-else>
               <span
                 v-if="describeMetric(metric).baseSeverity"
-                class="me-2"
+                :class="['badge me-2', severityClass(describeMetric(metric).baseSeverity)]"
               >
-                {{ describeMetric(metric).baseScore }}
-                ({{ describeMetric(metric).baseSeverity }})
+                {{ scoreText(describeMetric(metric).baseScore) }}
+                {{ describeMetric(metric).baseSeverity }}
               </span>
 
               <code class="small">
                 {{ describeMetric(metric).vectorString }}
               </code>
-            </template>
-
-            <template v-else>
-              <span class="badge text-bg-secondary me-2">
-                {{ describeMetric(metric).label }}
-              </span>
-
-              <span class="small">
-                {{ describeMetric(metric).otherContent }}
-              </span>
             </template>
           </div>
         </div>
@@ -872,16 +888,19 @@ function isEmptySource(
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                {{
-                  reference.name
-                    || reference.url
-                }}
+                {{ reference.url }}
               </a>
+
+              <!-- The name next to the complete URL, not instead of it. -->
+              <span
+                v-if="reference.name && reference.name !== reference.url"
+                class="text-secondary ms-2"
+              >{{ reference.name }}</span>
 
               <span
                 v-for="(tag, tagIndex) in referenceTagsOf(reference)"
                 :key="tagIndex"
-                class="badge text-bg-light text-secondary border ms-1"
+                class="badge bg-body-tertiary text-secondary border ms-1"
               >
                 {{ tag }}
               </span>
@@ -939,7 +958,7 @@ function isEmptySource(
           <span
             v-for="(tag, index) in tagsOf(source.data)"
             :key="index"
-            class="badge text-bg-light text-secondary border me-1"
+            class="badge bg-body-tertiary text-secondary border me-1"
           >
             {{ tag }}
           </span>

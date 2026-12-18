@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  computed,
   nextTick,
   onMounted,
   provide,
@@ -15,7 +16,9 @@ import type {
 
 import type {
   EditorAction,
+  EditorDocument,
   EditorPanel,
+  EditorProfile,
   EditorRepository,
   LifecycleTransition,
   TransitionDialog,
@@ -49,6 +52,14 @@ import EditorNavigation from
 import EditorNotifications from
   "./components/EditorNotifications.vue";
 
+import {
+  useEditorTheme,
+} from "./core/theme";
+
+import type {
+  ThemePreference,
+} from "./core/theme";
+
 import EditorTutorial from
   "./tutorial/EditorTutorial.vue";
 
@@ -62,9 +73,14 @@ import {
 } from "./core/extensions";
 
 import {
+  BUILTIN_PROFILE_REGISTRY,
+  createProfileRegistry,
   DEFAULT_PROFILE_ID,
-  getEditorProfile,
 } from "./profiles";
+
+import {
+  fromHostProfile,
+} from "./profiles/host";
 
 const props = withDefaults(
   defineProps<{
@@ -72,14 +88,22 @@ const props = withDefaults(
     mode?: "create" | "edit";
     recordId?: string;
     profile?: string;
+    // Create mode: the new record's content, e.g. a generated draft.
+    initialRecord?: EditorDocument;
     actions?: EditorAction[];
     panels?: EditorPanel[];
+    // Record formats of the host's own, next to the built-in ones.
+    profiles?: EditorProfile[];
+    // "auto" follows the page's data-bs-theme, else the system setting.
+    theme?: ThemePreference;
   }>(),
   {
     mode: "create",
     profile: DEFAULT_PROFILE_ID,
     actions: () => [],
     panels: () => [],
+    profiles: () => [],
+    theme: "auto",
   },
 );
 
@@ -99,7 +123,18 @@ const emit = defineEmits<{
   ];
 }>();
 
-const state = useEditorState();
+// A malformed host profile or a clashing id is reported as an error;
+// the editor then offers only the built-in profiles.
+const profileRegistry = computed(() => {
+  try {
+    return createProfileRegistry(props.profiles.map(fromHostProfile));
+  } catch (error) {
+    emit("error", error instanceof Error ? error : new Error(String(error)));
+    return BUILTIN_PROFILE_REGISTRY;
+  }
+});
+
+const state = useEditorState(profileRegistry);
 
 const repositoryRef =
   toRef(props, "repository");
@@ -129,6 +164,9 @@ const controller =
 
     profile:
       toRef(props, "profile"),
+
+    initialRecord:
+      toRef(props, "initialRecord"),
 
     onReady() {
       emit("ready");
@@ -173,6 +211,35 @@ provide(
 );
 
 const activeSection = ref("editor");
+
+// The sidebar shows only its icons; the user's choice is remembered in
+// this browser. Without one, narrow screens (where the sidebar sits
+// above the content) start collapsed, to a single row of icons.
+const SIDEBAR_KEY = "vulniverse-sidebar-collapsed";
+
+function storedCollapsed(): boolean {
+  let stored: string | null = null;
+
+  try {
+    stored = localStorage.getItem(SIDEBAR_KEY);
+  } catch {
+    // Storage blocked (private mode, policy): the default below.
+  }
+
+  if (stored === "true" || stored === "false") return stored === "true";
+
+  return window.matchMedia?.("(max-width: 768px)").matches ?? false;
+}
+
+const sidebarCollapsed = ref(storedCollapsed());
+
+watch(sidebarCollapsed, (collapsed) => {
+  try {
+    localStorage.setItem(SIDEBAR_KEY, String(collapsed));
+  } catch {
+    // Not remembered then; it still holds for this visit.
+  }
+});
 
 // Showing a field (record tree, validation error) happens in the Editor.
 watch(
@@ -247,8 +314,9 @@ async function handleDelete(): Promise<void> {
 // version must not change). Lifecycle steps don't pass through here.
 async function handleSave(): Promise<void> {
   const warning = state.dirty.value
-    ? getEditorProfile(state.profile.value ?? DEFAULT_PROFILE_ID)
-      .saveWarning?.(extensions.context.value)
+    && state.profiles.value.has(state.profile.value ?? DEFAULT_PROFILE_ID)
+    ? state.profiles.value.get(state.profile.value ?? DEFAULT_PROFILE_ID)
+      .saveWarning?.(extensions.context.value) ?? null
     : null;
 
   if (warning && !window.confirm(`${warning}\n\nSave anyway?`)) {
@@ -305,6 +373,9 @@ async function handleRunAction(
   await runAction(actionId, input);
 }
 
+const rootRef = ref<HTMLElement | null>(null);
+const currentTheme = useEditorTheme(toRef(props, "theme"), rootRef);
+
 const tutorialRef =
   ref<
     InstanceType<typeof EditorTutorial> | null
@@ -323,15 +394,21 @@ onMounted(controller.load);
 </script>
 
 <template>
-  <div class="vulniverse-editor">
+  <div
+    ref="rootRef"
+    class="vulniverse-editor"
+    :data-bs-theme="currentTheme"
+  >
     <EditorHeader
       :identifier="state.identifier.value"
+      :dark="currentTheme === 'dark'"
       :vulnerability-id="state.vulnerabilityId.value"
       :profile="state.profile.value"
       :is-draft="state.isDraft.value"
       :is-rejected="controller.isRejected.value"
       :dirty="state.dirty.value"
       :loading="state.loading.value || state.saving.value"
+      :load-failed="Boolean(state.loadError.value)"
       :actions="visibleActions"
       :lifecycle-transitions="visibleLifecycleTransitions"
       :can-delete="controller.canDelete.value"
@@ -365,9 +442,11 @@ onMounted(controller.load);
     <div
       v-else-if="state.record.value"
       class="editor-layout"
+      :class="{ 'is-sidebar-collapsed': sidebarCollapsed }"
     >
       <EditorNavigation
         v-model="activeSection"
+        v-model:collapsed="sidebarCollapsed"
         :items="BUILTIN_NAVIGATION_ITEMS"
         :panel-items="panelNavigationItems"
       />
@@ -393,7 +472,7 @@ onMounted(controller.load);
       v-else
       class="editor-status text-center text-secondary p-5"
     >
-      No vulnerability record is loaded.
+      {{ props.repository ? "No vulnerability record is loaded." : "Waiting for a repository…" }}
     </div>
   </div>
 </template>

@@ -15,6 +15,14 @@
   --vulniverse-primary-rgb: 65, 84, 216;
 }
 
+// The dark theme (src/theme.ts sets data-bs-theme on <html>). The
+// editor brings its own dark colours; this is the page around it.
+[data-bs-theme="dark"] {
+  color-scheme: dark;
+
+  --vulniverse-page-background: #16181c;
+}
+
 html,
 body,
 #app {
@@ -40,6 +48,16 @@ body {
    */
   height: 100vh;
   height: 100dvh;
+
+  /*
+   * Phones and narrow windows: the header and sidebar stack above the
+   * content there, so filling exactly one screen left the form a thin
+   * strip. The page scrolls as a whole instead.
+   */
+  @media (max-width: 768px) {
+    height: auto;
+    min-height: 100dvh;
+  }
   display: flex;
   flex-direction: column;
 }

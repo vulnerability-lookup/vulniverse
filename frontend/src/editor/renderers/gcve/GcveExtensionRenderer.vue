@@ -1,5 +1,15 @@
 <script setup lang="ts">
 import {
+  useChangeClass,
+} from "../../core/changes";
+import ChangeBadge from "../common/ChangeBadge.vue";
+import ExpandAllButton from "../common/ExpandAllButton.vue";
+import ListCount from "../common/ListCount.vue";
+import RemovedItems from "../common/RemovedItems.vue";
+import ChangedField from "../common/ChangedField.vue";
+import SuggestField from "../common/SuggestField.vue";
+
+import {
   computed,
   inject,
   ref,
@@ -21,6 +31,7 @@ import {
 import type {
   ControlElement,
   JsonSchema,
+  JsonSchema7,
   UISchemaElement
 } from "@jsonforms/core";
 
@@ -81,8 +92,17 @@ function availableExtensions(
   const current = extensionsOf(index);
 
   return registeredExtensionIds.value.filter(
-    (id) => !Object.prototype.hasOwnProperty.call(current, id),
+    (id) => !Object.prototype.hasOwnProperty.call(current, id)
+      && !isReadOnlyExtension(id),
   );
+}
+
+// A readOnly extension (machine-generated, e.g. bcp-05-x-04) is shown
+// when a record carries it but never added or edited by hand.
+function isReadOnlyExtension(
+  extensionId: string,
+): boolean {
+  return (extensionSchema(extensionId) as JsonSchema7 | undefined)?.readOnly === true;
 }
 
 const selectedExtension = ref<Record<number, string>>({});
@@ -271,7 +291,7 @@ const items = computed(() => {
   return (control.value.data ?? []) as GcveExtensionItem[];
 });
 
-const { isExpanded, toggle } = useCollapsibleItems(
+const { isExpanded, toggle, allExpanded, toggleAll } = useCollapsibleItems(
   computed(() => items.value.length),
   computed(() => control.value.path),
 );
@@ -536,6 +556,9 @@ function addEntry(): void {
     { vulnId: "", recordType: "" },
   )?.();
 }
+
+// Marks what differs from the last save (core/changes.ts).
+const changeClass = useChangeClass();
 </script>
 
 <template>
@@ -544,16 +567,27 @@ function addEntry(): void {
     class="mb-3"
   >
     <legend class="d-flex align-items-center justify-content-between h5">
-      {{ control.label }}
+      <span>
+        {{ control.label }}
+        <ListCount :count="items.length" />
+      </span>
 
-      <button
-        type="button"
-        class="btn btn-primary btn-sm"
-        :disabled="!control.enabled"
-        @click="addEntry"
-      >
-        + Add GCVE entry
-      </button>
+      <div class="d-flex gap-1">
+        <ExpandAllButton
+          :count="items.length"
+          :all-expanded="allExpanded"
+          @toggle="toggleAll"
+        />
+
+        <button
+          type="button"
+          class="btn btn-outline-primary btn-sm"
+          :disabled="!control.enabled"
+          @click="addEntry"
+        >
+          + Add GCVE entry
+        </button>
+      </div>
     </legend>
 
     <p
@@ -567,12 +601,18 @@ function addEntry(): void {
       v-for="(item, index) in items"
       :key="`${control.path}-${index}`"
       :data-path="`${control.path}.${index}`"
+      :class="changeClass(`${control.path}.${index}`)"
       class="card mb-3"
     >
       <div class="card-header d-flex justify-content-between align-items-center">
         <span class="fw-semibold">{{ labelFor(index) }}</span>
 
         <div class="d-flex gap-1">
+          <ChangeBadge
+            :path="`${control.path}.${index}`"
+            :expanded="isExpanded(index)"
+          />
+
           <button
             type="button"
             class="btn btn-outline-secondary btn-sm"
@@ -597,7 +637,10 @@ function addEntry(): void {
         class="card-body"
       >
         <div class="row g-3 mb-3">
-          <div class="col-md-6">
+          <ChangedField
+            class="col-md-6"
+            :path="`${itemPath(index)}.vulnId`"
+          >
             <dispatch-renderer
               :schema="control.schema"
               :uischema="controlFor('vulnId')"
@@ -606,36 +649,32 @@ function addEntry(): void {
               :renderers="control.renderers"
               :cells="control.cells"
             />
-          </div>
+          </ChangedField>
 
-          <div class="col-md-6">
-            <label class="form-label">Record type</label>
+          <ChangedField
+            class="col-md-6"
+            :path="`${itemPath(index)}.recordType`"
+          >
+            <label
+              class="form-label"
+              :for="`${control.id}-${index}-record-type`"
+            >Record type</label>
 
-            <input
-              :list="`gcve-record-type-${index}`"
-              type="text"
-              class="form-control"
-              :value="item.recordType ?? ''"
+            <SuggestField
+              :id="`${control.id}-${index}-record-type`"
+              :model-value="item.recordType ?? ''"
+              :options="RECORD_TYPE_PRESETS"
+              input-class="form-control"
               :disabled="!control.enabled"
-              @change="
-                setRecordType(
-                  index,
-                  ($event.target as HTMLInputElement).value,
-                )
-              "
-            >
-
-            <datalist :id="`gcve-record-type-${index}`">
-              <option
-                v-for="preset in RECORD_TYPE_PRESETS"
-                :key="preset"
-                :value="preset"
-              />
-            </datalist>
-          </div>
+              @update:model-value="(value) => setRecordType(index, value)"
+            />
+          </ChangedField>
         </div>
 
-        <div class="mb-3">
+        <ChangedField
+          class="mb-3"
+          :path="`${itemPath(index)}.language`"
+        >
           <dispatch-renderer
             :schema="control.schema"
             :uischema="controlFor('language')"
@@ -644,7 +683,7 @@ function addEntry(): void {
             :renderers="control.renderers"
             :cells="control.cells"
           />
-        </div>
+        </ChangedField>
 
         <label class="form-label d-flex align-items-center justify-content-between">
           Relationships
@@ -666,10 +705,11 @@ function addEntry(): void {
           No relationships yet.
         </p>
 
-        <div
+        <ChangedField
           v-for="(relationship, relationshipIndex) in relationshipsOf(index)"
           :key="relationshipIndex"
           class="row g-2 mb-2 align-items-end"
+          :path="`${itemPath(index)}.relationships.${relationshipIndex}`"
         >
           <div class="col-md-4">
             <label class="form-label small">Destination ID</label>
@@ -747,7 +787,7 @@ function addEntry(): void {
               ✕
             </button>
           </div>
-        </div>
+        </ChangedField>
 
 
         <div class="mt-4">
@@ -771,15 +811,26 @@ function addEntry(): void {
             :key="extensionId"
             class="card mb-3"
             :data-path="`${itemPath(index)}.extensions.${extensionId}`"
+            :class="changeClass(`${itemPath(index)}.extensions.${extensionId}`)"
           >
             <div
               class="card-header d-flex align-items-center justify-content-between"
             >
               <span class="fw-semibold">
                 {{ extensionId.toUpperCase() }}
+
+                <span
+                  v-if="isReadOnlyExtension(extensionId)"
+                  class="badge text-bg-secondary ms-1"
+                >Display only</span>
               </span>
 
               <div class="d-flex gap-1">
+                <ChangeBadge
+                  :path="`${itemPath(index)}.extensions.${extensionId}`"
+                  :expanded="isExtensionExpanded(index, extensionId)"
+                />
+
                 <button
                   type="button"
                   class="btn btn-outline-secondary btn-sm"
@@ -813,7 +864,7 @@ function addEntry(): void {
                     extensionId
                   )
                 "
-                :enabled="control.enabled"
+                :enabled="control.enabled && !isReadOnlyExtension(extensionId)"
                 :renderers="control.renderers"
                 :cells="control.cells"
               />
@@ -922,5 +973,7 @@ function addEntry(): void {
         </div>
       </div>
     </div>
+
+    <RemovedItems :path="control.path" />
   </fieldset>
 </template>

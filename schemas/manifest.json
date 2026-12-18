@@ -44,18 +44,6 @@
       "semanticValidator": "csaf-2.1",
       "version": "2.1"
     },
-    "cve-5.0": {
-      "baseSchema": "upstream/cve/5.0/CVE_Record_Format_bundled.json",
-      "kind": "cve",
-      "sourceMetadata": "upstream/cve/5.0/SOURCE.json",
-      "version": "5.0"
-    },
-    "cve-5.1.1": {
-      "baseSchema": "upstream/cve/5.1.1/CVE_Record_Format_bundled.json",
-      "kind": "cve",
-      "sourceMetadata": "upstream/cve/5.1.1/SOURCE.json",
-      "version": "5.1.1"
-    },
     "cve-5.2.0": {
       "baseSchema": "upstream/cve/5.2.0/CVE_Record_Format_bundled.json",
       "editor": {
@@ -105,6 +93,13 @@
       },
       "semanticValidator": "gcve-bcp-05",
       "validation": {
+        "notRequired": [
+          "cveMetadata.cveId",
+          "cveMetadata.assignerOrgId",
+          "containers.cna.providerMetadata",
+          "cveMetadata.state",
+          "containers.cna.providerMetadata.orgId"
+        ],
         "preferredRootBranch": {
           "index": 0,
           "keyword": "oneOf"

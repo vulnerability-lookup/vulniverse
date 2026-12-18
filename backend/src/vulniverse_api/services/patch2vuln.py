@@ -104,6 +104,14 @@ def _auth_headers(config: Patch2VulnConfig) -> dict[str, str]:
     return {}
 
 
+def _job_timing(payload: dict[str, Any]) -> dict[str, str]:
+    return {
+        field: payload[field]
+        for field in ("createdAt", "finishedAt")
+        if isinstance(payload.get(field), str)
+    }
+
+
 def _build_job_body(
     sources: list[str],
     patches: list[bytes],
@@ -128,6 +136,8 @@ def _build_job_body(
         "versionType": "version_type",
         "packageUrl": "package_url",
         "osvEcosystem": "osv_ecosystem",
+        # The user's additional instructions for the model.
+        "prompt": "prompt",
     }
 
     for context_key, remote_key in field_names.items():
@@ -149,7 +159,7 @@ def submit_job(
 ) -> dict[str, Any]:
     """Queue a patch2vuln analysis job.
 
-    Returns {"jobId": <patch2vuln's own id>, "status": "queued"}. Callers
+    Returns the real job ID, status and available timestamps. Callers
     are responsible for mapping the real job id to whatever identifier
     they hand back to their own client (see api/patch2vuln.py's signed
     token, which keeps per-user ownership without any shared storage).
@@ -188,11 +198,67 @@ def submit_job(
     return {
         "jobId": job_id,
         "status": STATUS_MAP.get(payload.get("status"), "queued"),
+        **_job_timing(payload),
     }
 
 
+def submit_bulk_jobs(
+    groups: list[list[str]],
+    context: dict[str, str] | None = None,
+) -> list[dict[str, Any]]:
+    """Queue one patch2vuln job per group of commit URLs (the commits of
+    one vulnerability), all or none: patch2vuln refuses the whole batch
+    when its queue lacks room for it. `context` (as for submit_job)
+    applies to every job.
+
+    Returns [{"jobId": ..., "status": ...}] in the order of `groups`.
+    """
+    config = get_patch2vuln_config()
+
+    if not config.enabled:
+        raise RuntimeError("Patch2Vuln is disabled")
+
+    if not groups or not all(groups):
+        raise ValueError("No commit URLs provided")
+
+    body = _build_job_body([], [], context or {}, config)
+    # An entry is a URL, or a list of related URLs analysed together.
+    body["urls"] = [group[0] if len(group) == 1 else group for group in groups]
+
+    try:
+        response = httpx.post(
+            f"{config.api_url}{JOBS_PATH}/bulk",
+            json=body,
+            headers=_auth_headers(config),
+            timeout=REQUEST_TIMEOUT_SECONDS,
+        )
+    except httpx.TimeoutException as exc:
+        raise RuntimeError("Patch2Vuln did not respond in time") from exc
+    except httpx.HTTPError as exc:
+        raise RuntimeError("Could not reach the Patch2Vuln service") from exc
+
+    if response.status_code != 202:
+        raise RuntimeError(_error_message(response))
+
+    jobs = response.json().get("jobs")
+
+    if (
+        not isinstance(jobs, list)
+        or len(jobs) != len(groups)
+        or not all(
+            isinstance(job, dict) and isinstance(job.get("id"), str) for job in jobs
+        )
+    ):
+        raise RuntimeError("Patch2Vuln did not return a job for every commit")
+
+    return [
+        {"jobId": job["id"], "status": STATUS_MAP.get(job.get("status"), "queued")}
+        for job in jobs
+    ]
+
+
 def get_job_status(job_id: str) -> dict[str, Any]:
-    """Poll a patch2vuln job's status. Returns {"status": ...}."""
+    """Poll a patch2vuln job's status and available timestamps."""
     config = get_patch2vuln_config()
 
     try:
@@ -214,7 +280,10 @@ def get_job_status(job_id: str) -> dict[str, Any]:
 
     payload = response.json()
 
-    result: dict[str, Any] = {"status": STATUS_MAP.get(payload.get("status"), "failed")}
+    result: dict[str, Any] = {
+        "status": STATUS_MAP.get(payload.get("status"), "failed"),
+        **_job_timing(payload),
+    }
 
     # patch2vuln reports this for queued/running jobs: false means no
     # worker is processing its queue, so the job won't progress.
@@ -228,7 +297,9 @@ def get_job_status(job_id: str) -> dict[str, Any]:
 
 def _drop_nulls(value: Any) -> Any:
     if isinstance(value, dict):
-        return {key: _drop_nulls(item) for key, item in value.items() if item is not None}
+        return {
+            key: _drop_nulls(item) for key, item in value.items() if item is not None
+        }
 
     if isinstance(value, list):
         return [_drop_nulls(item) for item in value if item is not None]
@@ -279,7 +350,9 @@ def csaf_from_patch2vuln(record: dict[str, Any]) -> dict[str, Any]:
             ]
 
         cwe = vulnerability.pop("cwe", None)
-        cwes = csaf_cwes(cwe.get("id"), cwe.get("name")) if isinstance(cwe, dict) else []
+        cwes = (
+            csaf_cwes(cwe.get("id"), cwe.get("name")) if isinstance(cwe, dict) else []
+        )
         if cwes and "cwes" not in vulnerability:
             vulnerability["cwes"] = cwes
 
@@ -312,7 +385,11 @@ def cancel_job(job_id: str) -> dict[str, Any]:
     if response.status_code not in (200, 202):
         raise RuntimeError(_error_message(response))
 
-    return {"status": STATUS_MAP.get(response.json().get("status"), "failed")}
+    payload = response.json()
+    return {
+        "status": STATUS_MAP.get(payload.get("status"), "failed"),
+        **_job_timing(payload),
+    }
 
 
 def get_job_result(job_id: str) -> dict[str, Any]:
@@ -366,7 +443,9 @@ def get_job_result(job_id: str) -> dict[str, Any]:
 
     return {
         "record": record,
-        "osv": _without_nulls(osv, "database_specific") if isinstance(osv, dict) else None,
+        "osv": _without_nulls(osv, "database_specific")
+        if isinstance(osv, dict)
+        else None,
         "csaf": csaf_from_patch2vuln(csaf) if isinstance(csaf, dict) else None,
         "analysis": records.get("analysis"),
     }
@@ -374,16 +453,12 @@ def get_job_result(job_id: str) -> dict[str, Any]:
 
 def _format_status_event(
     job_id: str,
-    status: str | None,
-    worker_available: bool | None = None,
+    state: dict[str, Any] | None,
     *,
     expired: bool = False,
     unreachable: str | None = None,
 ) -> str:
-    data: dict[str, Any] = {"jobId": job_id, "status": status}
-
-    if worker_available is not None:
-        data["workerAvailable"] = worker_available
+    data: dict[str, Any] = {"jobId": job_id, "status": None, **(state or {})}
 
     if unreachable is not None:
         # patch2vuln can't be asked right now; the status is the last one
@@ -411,8 +486,8 @@ def stream_job_status(token: str, job_id: str) -> Iterator[str]:
 
     started = time.monotonic()
 
-    # (status, workerAvailable) last sent; None until patch2vuln answered.
-    last: tuple[str, bool | None] | None = None
+    # Last state sent; None until patch2vuln answered.
+    last: dict[str, Any] | None = None
     # The error last reported as "unreachable"; None while patch2vuln answers.
     unreachable: str | None = None
 
@@ -429,11 +504,11 @@ def stream_job_status(token: str, job_id: str) -> Iterator[str]:
         yield _format_status_event(token, None, unreachable=unreachable)
 
     if state is not None:
-        last = (state["status"], state.get("workerAvailable"))
+        last = state
 
-        yield _format_status_event(token, *last)
+        yield _format_status_event(token, last)
 
-        if last[0] in TERMINAL_STATUSES:
+        if last["status"] in TERMINAL_STATUSES:
             return
 
     last_heartbeat = time.monotonic()
@@ -446,7 +521,10 @@ def stream_job_status(token: str, job_id: str) -> Iterator[str]:
         if now - started >= STREAM_MAX_SECONDS:
             # Status null: patch2vuln was never reached during this stream.
             yield _format_status_event(
-                token, *(last or (None, None)), expired=True, unreachable=unreachable,
+                token,
+                last,
+                expired=True,
+                unreachable=unreachable,
             )
             return
 
@@ -460,7 +538,7 @@ def stream_job_status(token: str, job_id: str) -> Iterator[str]:
             # once, so the client stops presenting the status as current.
             if unreachable is None:
                 unreachable = str(exc)
-                yield _format_status_event(token, *(last or (None, None)), unreachable=unreachable)
+                yield _format_status_event(token, last, unreachable=unreachable)
                 last_heartbeat = now
             elif now - last_heartbeat >= HEARTBEAT_INTERVAL_SECONDS:
                 yield ": heartbeat\n\n"
@@ -468,18 +546,16 @@ def stream_job_status(token: str, job_id: str) -> Iterator[str]:
 
             continue
 
-        current = (state["status"], state.get("workerAvailable"))
-
         # Back in touch: an unchanged status still needs an event, to
         # clear the client's "unreachable" state.
-        if current != last or unreachable is not None:
-            yield _format_status_event(token, *current)
-            last = current
+        if state != last or unreachable is not None:
+            yield _format_status_event(token, state)
+            last = state
             unreachable = None
             last_heartbeat = now
         elif now - last_heartbeat >= HEARTBEAT_INTERVAL_SECONDS:
             yield ": heartbeat\n\n"
             last_heartbeat = now
 
-        if current[0] in TERMINAL_STATUSES:
+        if state["status"] in TERMINAL_STATUSES:
             return

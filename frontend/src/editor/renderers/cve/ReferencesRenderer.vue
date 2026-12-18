@@ -1,5 +1,14 @@
 <script setup lang="ts">
 import {
+  useChangeClass,
+} from "../../core/changes";
+import ChangeBadge from "../common/ChangeBadge.vue";
+import ExpandAllButton from "../common/ExpandAllButton.vue";
+import ListCount from "../common/ListCount.vue";
+import RemovedItems from "../common/RemovedItems.vue";
+import ChangedField from "../common/ChangedField.vue";
+
+import {
   computed,
   ref,
 } from "vue";
@@ -39,7 +48,7 @@ const items = computed(() => {
   >;
 });
 
-const { isExpanded, toggle } = useCollapsibleItems(
+const { isExpanded, toggle, allExpanded, toggleAll } = useCollapsibleItems(
   computed(() => items.value.length),
   computed(() => control.value.path),
 );
@@ -169,6 +178,9 @@ function addReference(): void {
     {},
   )?.();
 }
+
+// Marks what differs from the last save (core/changes.ts).
+const changeClass = useChangeClass();
 </script>
 
 <template>
@@ -177,16 +189,27 @@ function addReference(): void {
     class="mb-3"
   >
     <legend class="d-flex align-items-center justify-content-between h5">
-      {{ control.label }}
+      <span>
+        {{ control.label }}
+        <ListCount :count="items.length" />
+      </span>
 
-      <button
-        type="button"
-        class="btn btn-primary btn-sm"
-        :disabled="!control.enabled"
-        @click="addReference"
-      >
-        + Add reference
-      </button>
+      <div class="d-flex gap-1">
+        <ExpandAllButton
+          :count="items.length"
+          :all-expanded="allExpanded"
+          @toggle="toggleAll"
+        />
+
+        <button
+          type="button"
+          class="btn btn-outline-primary btn-sm"
+          :disabled="!control.enabled"
+          @click="addReference"
+        >
+          + Add reference
+        </button>
+      </div>
     </legend>
 
     <p
@@ -200,6 +223,7 @@ function addReference(): void {
       v-for="(item, index) in items"
       :key="`${control.path}-${index}`"
       :data-path="`${control.path}.${index}`"
+      :class="changeClass(`${control.path}.${index}`)"
       class="card mb-3"
     >
       <div class="card-header d-flex justify-content-between align-items-center">
@@ -208,6 +232,11 @@ function addReference(): void {
         </span>
 
         <div class="d-flex gap-1">
+          <ChangeBadge
+            :path="`${control.path}.${index}`"
+            :expanded="isExpanded(index)"
+          />
+
           <button
             type="button"
             class="btn btn-outline-secondary btn-sm"
@@ -232,7 +261,10 @@ function addReference(): void {
         class="card-body"
       >
         <div class="row g-3 mb-3">
-          <div class="col-md-8">
+          <ChangedField
+            class="col-md-8"
+            :path="`${itemPath(index)}.url`"
+          >
             <dispatch-renderer
               :schema="control.schema"
               :uischema="controlFor('url')"
@@ -241,9 +273,12 @@ function addReference(): void {
               :renderers="control.renderers"
               :cells="control.cells"
             />
-          </div>
+          </ChangedField>
 
-          <div class="col-md-4">
+          <ChangedField
+            class="col-md-4"
+            :path="`${itemPath(index)}.name`"
+          >
             <dispatch-renderer
               :schema="control.schema"
               :uischema="controlFor('name')"
@@ -252,7 +287,7 @@ function addReference(): void {
               :renderers="control.renderers"
               :cells="control.cells"
             />
-          </div>
+          </ChangedField>
         </div>
 
         <label class="form-label">Tags</label>
@@ -317,5 +352,7 @@ function addReference(): void {
         </div>
       </div>
     </div>
+
+    <RemovedItems :path="control.path" />
   </fieldset>
 </template>

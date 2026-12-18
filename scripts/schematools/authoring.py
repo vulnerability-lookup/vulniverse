@@ -6,7 +6,8 @@ Built from the profile's upstream schema in five steps:
 2. pick the editor's variant (CVE's root ``oneOf`` branch "Published") or,
    without one, take the whole schema; inline every ``$ref`` either way,
 3. strip nested ``$id`` values,
-4. merge the profile's ``schemaOverlay`` on top,
+4. merge the profile's ``schemaOverlay`` on top and drop the fields in
+   ``validation.notRequired`` from the required lists,
 5. run the profile's ``editor.augmenters``.
 """
 
@@ -125,6 +126,32 @@ def apply_overlay(schema: JsonObject, schemas_root: Path, profile: JsonObject) -
     return deep_merge(schema, load_json_object(schemas_root / path))
 
 
+def drop_not_required(schema: JsonObject, profile: JsonObject) -> None:
+    """validation.notRequired in the manifest: dotted paths of fields the
+    base schema requires but this profile doesn't (GCVE records have no
+    CVE ID). Removed from the editor schema's required lists here; the
+    backend drops their errors the same way (record_validation.py)."""
+    for dotted in str_list(
+        as_dict(profile.get("validation")).get("notRequired", []),
+        "validation.notRequired",
+        GenerationError,
+    ):
+        *parents, field = dotted.split(".")
+        node: object = schema
+
+        for part in parents:
+            properties = node.get("properties") if isinstance(node, dict) else None
+            node = properties.get(part) if isinstance(properties, dict) else None
+
+        if not isinstance(node, dict):
+            raise GenerationError(f"validation.notRequired: {dotted!r} isn't in the editor schema.")
+
+        required = node.get("required")
+
+        if isinstance(required, list):
+            node["required"] = [name for name in required if name != field]
+
+
 def augmenter_ids(editor_config: JsonObject) -> list[str]:
     return str_list(editor_config.get("augmenters", []), "editor.augmenters", GenerationError)
 
@@ -141,8 +168,17 @@ def run_augmenters(
         augmenter(schema, schemas_root, profile)
 
 
-def create_authoring_schema(profile_id: str, profile: JsonObject, schemas_root: Path) -> JsonObject:
-    """The complete authoring schema of one profile."""
+def create_authoring_schema(
+    profile_id: str,
+    profile: JsonObject,
+    schemas_root: Path,
+    *,
+    prepare_schema: Callable[[JsonObject], object] | None = None,
+    augmenter_root: Path | None = None,
+) -> JsonObject:
+    """The complete authoring schema of one profile. prepare_schema changes
+    the loaded base schema first; the augmenters read Vulniverse's schemas
+    from augmenter_root (schemas_root by default)."""
     editor_config = require_dict(
         profile.get("editor"), f"{profile_id} editor configuration", GenerationError
     )
@@ -150,6 +186,9 @@ def create_authoring_schema(profile_id: str, profile: JsonObject, schemas_root: 
         schemas_root
         / require_str(profile.get("baseSchema"), f"{profile_id} baseSchema", GenerationError)
     )
+    if prepare_schema is not None:
+        prepare_schema(official_schema)
+
     official_schema = mark_definitions(
         official_schema,
         str_list(
@@ -166,7 +205,8 @@ def create_authoring_schema(profile_id: str, profile: JsonObject, schemas_root: 
 
     strip_nested_ids(schema)
     schema = apply_overlay(schema, schemas_root, profile)
-    run_augmenters(schema, schemas_root, profile, editor_config)
+    drop_not_required(schema, profile)
+    run_augmenters(schema, augmenter_root or schemas_root, profile, editor_config)
 
     label = profile.get("label")
     label = label if isinstance(label, str) else profile_id

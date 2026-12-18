@@ -14,11 +14,18 @@ import {
   SUPPORTED_PROFILES,
 } from "@/editor/profiles";
 
-// Only actions that run entirely in the browser: there is no backend here.
+// Only actions and panels that run entirely in the browser: there is no
+// backend here.
 import {
   downloadAction,
   tutorialAction,
 } from "@/editor/actions";
+
+import {
+  recordQualityPanel,
+} from "@/editor/panels";
+
+const panels = [recordQualityPanel];
 
 // One SandboxRepository instance per page load — everything it holds
 // is in memory only, so there's nothing to reset between mounts
@@ -91,12 +98,12 @@ function handleError(
       page discards everything.
     </div>
 
-    <div class="editor-card card shadow-sm">
+    <div class="editor-card shadow-sm">
       <VulniverseEditor
         :repository="repository"
         mode="create"
         :profile="selectedProfile"
-        :panels="[]"
+        :panels="panels"
         :actions="[downloadAction, tutorialAction]"
         @error="handleError"
       />
@@ -115,6 +122,12 @@ function handleError(
 }
 
 .editor-card {
+  /*
+   * Only the shadow: the editor draws its own border and rounded corners
+   * (it needs them when embedded elsewhere), and a card's second border
+   * with a smaller radius showed as a double line at the corners.
+   */
+  border-radius: 0.75rem;
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
