@@ -16,7 +16,7 @@ The Editor supports CVE, GCVE and OSV record editing. The relevant schemas are p
 
 - [**BCP-05-X-05**](https://gcve.eu/bcp/extension/gcve-bcp-05-x-05/): Standard for the current handling, publication, visibility and embargo state of an advisory. In Vulniverse it is filled in by the author and states the intended state at the publishing target; see [Record state](architecture.md#record-state).
 
-- [**BCP-05-X-06**](https://gcve.eu/bcp/extension/gcve-bcp-05-x-06/): Standard for attaching exact patch artifacts, identified by the SHA-256 of their bytes and optionally embedded as Base64. The editor computes the digest, size, name and media type from a chosen file in the browser, and embeds the content only when asked; the Preview checks embedded content against its digest and size, without fetching any URL.
+- [**BCP-05-X-06**](https://gcve.eu/bcp/extension/gcve-bcp-05-x-06/): Standard for attaching exact patch artifacts, identified by the SHA-256 of their bytes and optionally embedded as Base64. The editor computes the digest, size, name and media type from a chosen file in the browser, and embeds the content only when asked; it also links the record's patch references (CVE tag `patch`, OSV type `FIX`) to an artifact, copying their URL exactly. The Preview checks embedded content against its digest and size, without fetching any URL, and offers verified content for download (always as `application/octet-stream`, so it is saved and never displayed).
 
 !!! info
 

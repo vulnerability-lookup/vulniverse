@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watchEffect } from "vue";
 
-import { checkEmbeddedContent } from "../../../../gcve/patch-artifacts";
+import { checkEmbeddedContent, safeFileName } from "../../../../gcve/patch-artifacts";
 import type { ArtifactCheck } from "../../../../gcve/patch-artifacts";
 import { formatDate, safeUrl } from "../../common/utils";
 import { arr, obj, str, strings } from "./values";
@@ -42,6 +42,16 @@ function badge(patch: Record<string, unknown>, index: number) {
   return CHECK_BADGES[checks.value[index] ?? "none"] ?? { text: "embedded", classes: "text-bg-info" };
 }
 
+/*
+ * Only verified bytes are offered, always as octet-stream so the browser
+ * saves them and never renders them (a patch may claim text/html).
+ */
+function downloadHref(patch: Record<string, unknown>, index: number): string | undefined {
+  return checks.value[index] === "verified"
+    ? `data:application/octet-stream;base64,${str(patch.contentBase64)}`
+    : undefined;
+}
+
 function formatSize(value: unknown): string {
   if (typeof value !== "number") {
     return "";
@@ -76,6 +86,11 @@ const links = (patch: Record<string, unknown>) => [
           v-if="formatSize(patch.sizeBytes) || str(patch.mediaType)"
           class="text-secondary"
         >{{ [formatSize(patch.sizeBytes), str(patch.mediaType)].filter(Boolean).join(", ") }}</span>
+        <a
+          v-if="downloadHref(patch, index)"
+          :href="downloadHref(patch, index)"
+          :download="safeFileName(patch.fileName, `patch-${index + 1}.patch`)"
+        >Download</a>
       </div>
 
       <div v-if="str(patch.description)">

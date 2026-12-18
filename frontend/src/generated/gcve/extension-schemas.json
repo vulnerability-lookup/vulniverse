@@ -2499,18 +2499,18 @@
                 "patchSha256"
               ],
               "properties": {
+                "fileName": {
+                  "title": "File name",
+                  "description": "A base name: no path separators or control characters, not . or ..",
+                  "type": "string",
+                  "pattern": "^(?!\\.\\.?$)[^/\\\\\\u0000-\\u001f\\u007f]+$"
+                },
                 "patchSha256": {
                   "title": "SHA-256",
                   "description": "Lowercase hex SHA-256 of the complete artifact bytes (not a commit ID, and not of the Base64 text).",
                   "type": "string",
                   "format": "patch-file-sha256",
                   "pattern": "^[0-9a-f]{64}$"
-                },
-                "fileName": {
-                  "title": "File name",
-                  "description": "A base name: no path separators or control characters, not . or ..",
-                  "type": "string",
-                  "pattern": "^(?!\\.\\.?$)[^/\\\\\\u0000-\\u001f\\u007f]+$"
                 },
                 "mediaType": {
                   "title": "Media type",

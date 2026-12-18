@@ -92,3 +92,43 @@ export async function checkEmbeddedContent(patch: Record<string, unknown>): Prom
 
   return await sha256Hex(bytes) === patch.patchSha256 ? "verified" : "mismatch";
 }
+
+export function valueAt(record: unknown, segments: string[]): unknown {
+  return segments.reduce<unknown>(
+    (value, key) => (value && typeof value === "object" ? (value as Record<string, unknown>)[key] : undefined),
+    record,
+  );
+}
+
+/*
+ * URLs of the fix references nearest to a field inside an x_gcve entry:
+ * those of its container (CVE: containers.cna or an ADP), else the
+ * record's own (OSV keeps x_gcve in database_specific). CVE marks them
+ * with the "patch" tag, OSV with type "FIX".
+ */
+export function patchReferenceUrls(record: unknown, fieldPath: string): string[] {
+  const segments = fieldPath.split(".");
+  const gcveIndex = segments.indexOf("x_gcve");
+
+  for (let end = gcveIndex; end >= 0; end--) {
+    const references = valueAt(record, [...segments.slice(0, end), "references"]);
+
+    if (Array.isArray(references)) {
+      return [...new Set(references.flatMap((reference) => {
+        const { url, tags, type } = (reference ?? {}) as Record<string, unknown>;
+        const isFix = (Array.isArray(tags) && tags.includes("patch")) || type === "FIX";
+
+        return isFix && typeof url === "string" && url ? [url] : [];
+      }))];
+    }
+  }
+
+  return [];
+}
+
+// A downloadable file name: no path, control or reserved characters.
+export function safeFileName(name: unknown, fallback: string): string {
+  const cleaned = typeof name === "string" ? name.replace(/[/\\<>:"|?*\u0000-\u001f\u007f]/g, "_").trim() : "";
+
+  return cleaned && cleaned !== "." && cleaned !== ".." ? cleaned : fallback;
+}

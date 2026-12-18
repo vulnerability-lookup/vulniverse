@@ -1255,13 +1255,13 @@
     "type": "string"
   },
   {
-    "path": "database_specific.x_gcve[].extensions.bcp-05-x-06.x_patchArtifacts.patches[].patchSha256",
-    "title": "SHA-256",
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-06.x_patchArtifacts.patches[].fileName",
+    "title": "File name",
     "type": "string"
   },
   {
-    "path": "database_specific.x_gcve[].extensions.bcp-05-x-06.x_patchArtifacts.patches[].fileName",
-    "title": "File name",
+    "path": "database_specific.x_gcve[].extensions.bcp-05-x-06.x_patchArtifacts.patches[].patchSha256",
+    "title": "SHA-256",
     "type": "string"
   },
   {
