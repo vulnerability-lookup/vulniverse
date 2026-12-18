@@ -17,12 +17,23 @@ import {
   safeUrl,
 } from "../common/utils";
 
+import SsvcPreview from
+  "../common/SsvcPreview.vue";
+
+import {
+  severityClass,
+  versionStatusClass,
+} from "../common/tones";
+
 import {
   PRODUCT_STATUSES,
+  documentCategory,
   label,
   list,
   obj,
   scores,
+  ssvcOf,
+  statusTone,
   strings,
   text,
 } from "./csaf-preview";
@@ -57,9 +68,8 @@ const documentFacts = computed(() => {
   return [
     ["Publisher", [text(publisher.value.name), text(publisher.value.category) && `(${label(text(publisher.value.category))})`].filter(Boolean).join(" ")],
     ["Namespace", text(publisher.value.namespace)],
-    ["Category", text(meta.value.category)],
+    ["Category", documentCategory(text(meta.value.category))],
     ["Distribution", [text(tlp.label) && `TLP:${text(tlp.label)}`, text(sharingGroup.name)].filter(Boolean).join(" · ")],
-    ["Aggregate severity", text(obj(meta.value.aggregate_severity).text)],
     ["Language", text(meta.value.lang)],
     ["Initial release", formatDate(tracking.value.initial_release_date) ?? ""],
     ["Current release", formatDate(tracking.value.current_release_date) ?? ""],
@@ -68,11 +78,16 @@ const documentFacts = computed(() => {
 
 function productStatus(
   vulnerability: Record<string, unknown>,
-): { status: string; ids: string[] }[] {
+): { status: string; tone: string; ids: string[] }[] {
   const status = obj(vulnerability.product_status);
 
   return PRODUCT_STATUSES
-    .map((key) => ({ status: label(key), ids: strings(status[key]) }))
+    .map((key) => ({
+      status: label(key),
+      // Affected red, not affected or fixed green, the rest neutral.
+      tone: versionStatusClass(statusTone(key)),
+      ids: strings(status[key]),
+    }))
     .filter((entry) => entry.ids.length);
 }
 
@@ -117,10 +132,9 @@ function vulnerabilityDates(
 
           <span
             v-if="text(tracking.status)"
-            class="badge"
-            :class="text(tracking.status) === 'draft' ? 'text-bg-warning' : 'text-bg-secondary'"
+            class="badge text-bg-light text-secondary border"
           >
-            {{ text(tracking.status) }} {{ text(tracking.version) }}
+            {{ label(text(tracking.status)) }} {{ text(tracking.version) }}
           </span>
         </div>
 
@@ -142,6 +156,18 @@ function vulnerabilityDates(
 
             <dd class="col-sm-9">
               {{ value }}
+            </dd>
+          </template>
+
+          <template v-if="text(obj(meta.aggregate_severity).text)">
+            <dt class="col-sm-3 text-secondary">
+              Aggregate severity
+            </dt>
+
+            <dd class="col-sm-9">
+              <span :class="['badge', severityClass(text(obj(meta.aggregate_severity).text))]">
+                {{ text(obj(meta.aggregate_severity).text) }}
+              </span>
             </dd>
           </template>
         </dl>
@@ -239,15 +265,6 @@ function vulnerabilityDates(
           >
             {{ text(id.system_name) }}: {{ text(id.text) }}
           </span>
-
-          <span
-            v-for="cwe in list(vulnerability.cwes)"
-            :key="text(cwe.id)"
-            class="badge text-bg-light border"
-            :title="text(cwe.name)"
-          >
-            {{ text(cwe.id) }}
-          </span>
         </div>
 
         <p
@@ -256,6 +273,19 @@ function vulnerabilityDates(
         >
           {{ text(vulnerability.title) }}
         </p>
+
+        <ul
+          v-if="list(vulnerability.cwes).length"
+          class="list-unstyled small mb-2"
+        >
+          <li
+            v-for="cwe in list(vulnerability.cwes)"
+            :key="text(cwe.id)"
+          >
+            <span class="text-secondary">{{ text(cwe.id) }}<template v-if="text(cwe.name)">:</template></span>
+            {{ text(cwe.name) }}
+          </li>
+        </ul>
 
         <dl
           v-if="vulnerabilityDates(vulnerability).length"
@@ -301,8 +331,8 @@ function vulnerabilityDates(
               v-for="entry in productStatus(vulnerability)"
               :key="entry.status"
             >
-              <dt class="col-sm-3 text-secondary">
-                {{ entry.status }}
+              <dt class="col-sm-3">
+                <span :class="['badge fw-normal', entry.tone]">{{ entry.status }}</span>
               </dt>
 
               <dd class="col-sm-9">
@@ -341,11 +371,27 @@ function vulnerabilityDates(
               :key="score.kind"
             >
               <strong>{{ score.kind }}</strong>
-              <span class="ms-2">{{ score.value }}</span>
+              <span
+                v-if="score.severity"
+                :class="['badge ms-2', severityClass(score.severity)]"
+              >{{ [score.value, score.severity].filter(Boolean).join(" ") }}</span>
+              <span
+                v-else
+                class="ms-2"
+              >{{ score.value }}</span>
               <code
                 v-if="score.detail"
                 class="ms-2"
               >{{ score.detail }}</code>
+            </div>
+
+            <div v-if="ssvcOf(obj(metric.content))">
+              <strong class="me-2">SSVC</strong>
+              <SsvcPreview :decisions="ssvcOf(obj(metric.content))!" />
+              <span
+                v-if="formatDate(obj(obj(metric.content).ssvc_v2).timestamp)"
+                class="text-secondary ms-1"
+              >· {{ formatDate(obj(obj(metric.content).ssvc_v2).timestamp) }}</span>
             </div>
 
             <div class="text-secondary">
@@ -401,7 +447,15 @@ function vulnerabilityDates(
               v-for="(threat, threatIndex) in list(vulnerability.threats)"
               :key="`t${threatIndex}`"
             >
-              <span class="text-secondary">{{ label(text(threat.category)) }}:</span>
+              <!-- Known exploitation is a signal, as KEV in the CVE preview. -->
+              <span
+                v-if="text(threat.category) === 'exploit_status'"
+                class="badge text-bg-danger me-1"
+              >{{ label(text(threat.category)) }}</span>
+              <span
+                v-else
+                class="text-secondary"
+              >{{ label(text(threat.category)) }}:</span>
               {{ text(threat.details) }}
             </li>
 
@@ -432,7 +486,12 @@ function vulnerabilityDates(
                 :href="safeUrl(reference.url)"
                 target="_blank"
                 rel="noopener noreferrer"
-              >{{ text(reference.summary) || text(reference.url) }}</a>
+              >{{ text(reference.url) }}</a>
+              <!-- The summary next to the complete URL, not instead of it. -->
+              <span
+                v-if="text(reference.summary) && text(reference.summary) !== text(reference.url)"
+                class="text-secondary ms-2"
+              >{{ text(reference.summary) }}</span>
             </li>
           </ul>
         </template>
@@ -476,12 +535,17 @@ function vulnerabilityDates(
               <span
                 v-if="text(reference.category)"
                 class="badge text-bg-light border me-1"
-              >{{ text(reference.category) }}</span>
+              >{{ label(text(reference.category)) }}</span>
               <a
                 :href="safeUrl(reference.url)"
                 target="_blank"
                 rel="noopener noreferrer"
-              >{{ text(reference.summary) || text(reference.url) }}</a>
+              >{{ text(reference.url) }}</a>
+              <!-- The summary next to the complete URL, not instead of it. -->
+              <span
+                v-if="text(reference.summary) && text(reference.summary) !== text(reference.url)"
+                class="text-secondary ms-2"
+              >{{ text(reference.summary) }}</span>
             </li>
           </ul>
         </template>
