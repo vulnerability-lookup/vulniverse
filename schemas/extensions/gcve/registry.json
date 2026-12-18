@@ -28,5 +28,11 @@
     "version": "0.2",
     "status": "draft",
     "schema": "extensions/gcve/bcp-05-x-05/0.2/schema.json"
+  },
+  "bcp-05-x-06": {
+    "title": "Patch Artifacts and Preservation",
+    "version": "0.1",
+    "status": "draft",
+    "schema": "extensions/gcve/bcp-05-x-06/0.1/schema.json"
   }
 }

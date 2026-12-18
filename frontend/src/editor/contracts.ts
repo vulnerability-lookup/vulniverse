@@ -280,6 +280,18 @@ export interface Patch2VulnJob {
   error?: string;
 }
 
+// A GCVE BCP-05-X-06 patch artifact's fields, from a downloaded patch.
+export interface PatchArtifactFields {
+  patchSha256: string;
+  sizeBytes: number;
+  fileName?: string;
+  mediaType?: string;
+  capturedAt?: string;
+  downloadUrls?: string[];
+  sourceCommits?: { commitId: string; repositoryUrl?: string }[];
+  contentBase64?: string;
+}
+
 // ML-Gateway (github.com/vulnerability-lookup/ML-Gateway) suggestions.
 export interface SeverityPrediction {
   // The model's label, e.g. "High"; not a CVSS score.
@@ -503,6 +515,17 @@ export interface EditorRepository {
     onStatus: (event: BackgroundJobEvent) => void,
     onDisconnect?: () => void,
   ): () => void;
+
+  /**
+   * Optional: download the patch of a forge commit URL (GitHub, GitLab,
+   * Codeberg) and return its BCP-05-X-06 fields, the content only with
+   * embed. Forges don't let browsers download patches, so the host does;
+   * without this method the editor only links such references.
+   */
+  fetchPatchArtifact?(
+    url: string,
+    embed: boolean,
+  ): Promise<PatchArtifactFields>;
 
   /**
    * ML-Gateway suggestions for a description: the ML panel is offered

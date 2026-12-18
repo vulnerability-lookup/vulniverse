@@ -18,6 +18,7 @@ import type {
   Patch2VulnJob,
   Patch2VulnInput,
   Patch2VulnResult,
+  PatchArtifactFields,
   SeverityPrediction,
   BackgroundJobEvent,
 } from "@/editor/contracts";
@@ -430,6 +431,19 @@ export class HttpRepository
     );
   }
 
+
+  async fetchPatchArtifact(
+    url: string,
+    embed: boolean,
+  ): Promise<PatchArtifactFields> {
+    return this.request<PatchArtifactFields>(
+      "/patch-artifacts/fetch",
+      {
+        method: "POST",
+        body: JSON.stringify({ url, embed }),
+      },
+    );
+  }
 
   async classifySeverity(
     description: string,

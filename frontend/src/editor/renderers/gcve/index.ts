@@ -1,5 +1,7 @@
 import {
   and,
+  formatIs,
+  isStringControl,
   rankWith,
   schemaMatches,
   schemaTypeIs,
@@ -16,6 +18,9 @@ import GcveExtensionRenderer from
 
 import GcveTagsRenderer from
   "./GcveTagsRenderer.vue";
+
+import PatchDigestRenderer from
+  "./PatchDigestRenderer.vue";
 
 import {
   rendererOptionIs,
@@ -73,6 +78,21 @@ export const GCVE_EXTENSION_RENDERERS:
           "vulniverse-gcve-extension",
         ),
     },
+
+    {
+      renderer:
+        PatchDigestRenderer,
+
+      // BCP-05-X-06 patchSha256; above the common string renderers.
+      tester:
+        rankWith(
+          6,
+          and(
+            isStringControl,
+            formatIs("patch-file-sha256"),
+          ),
+        ),
+    },
   ];
 
 
@@ -96,4 +116,5 @@ export const GCVE_RENDERERS:
 export {
   GcveExtensionRenderer,
   GcveTagsRenderer,
+  PatchDigestRenderer,
 };
