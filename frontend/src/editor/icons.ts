@@ -26,6 +26,8 @@ export const ICONS = {
   sparkle: "M8 1.5c.6 3.4 1.6 5.4 5.5 6.5-3.9 1.1-4.9 3.1-5.5 6.5-.6-3.4-1.6-5.4-5.5-6.5 3.9-1.1 4.9-3.1 5.5-6.5Z",
   // Bar chart.
   stats: "M2.5 13.5h11M4.5 11V8M8 11V4M11.5 11V6.5",
+  // A document under a magnifier: public vulnerability records.
+  records: "M7 13.5H3.5v-12H9l3 3v2.5M9 1.5v3h3M5.5 6h3M5.5 8.5h1.5M10.5 13a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM12.3 12.3l2.2 2.2",
   // A table with a header row and first column: the product matrix.
   matrix: "M2.5 2.5h11v11h-11ZM2.5 6h11M6 2.5v11M2.5 9.75h11M9.75 2.5v11",
   // A window: for a host panel without an icon of its own.
