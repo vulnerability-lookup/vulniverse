@@ -29,7 +29,7 @@ describe("patch artifacts (BCP-05-X-06)", () => {
       mediaType: "text/x-diff",
     });
     expect((await patchFieldsFromFile(file, true)).contentBase64).toBe("ZGlmZgo=");
-    await expect(patchFieldsFromFile(new File([], "empty.patch"), false)).rejects.toThrow();
+    await expect(patchFieldsFromFile(new File([], "empty.patch"), false)).rejects.toThrow("The file is empty.");
   });
 
   it("checks embedded content against digest and size", async () => {

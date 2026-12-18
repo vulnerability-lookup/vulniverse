@@ -128,7 +128,10 @@ export function patchReferenceUrls(record: unknown, fieldPath: string): string[]
 
 // A downloadable file name: no path, control or reserved characters.
 export function safeFileName(name: unknown, fallback: string): string {
-  const cleaned = typeof name === "string" ? name.replace(/[/\\<>:"|?*\u0000-\u001f\u007f]/g, "_").trim() : "";
+  // By code, not a regex range: linters reject control characters in regexes.
+  const cleaned = typeof name === "string"
+    ? Array.from(name, (char) => (char < " " || char === "\u007f" || '/\\<>:"|?*'.includes(char) ? "_" : char)).join("").trim()
+    : "";
 
   return cleaned && cleaned !== "." && cleaned !== ".." ? cleaned : fallback;
 }
