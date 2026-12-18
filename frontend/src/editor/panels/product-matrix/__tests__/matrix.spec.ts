@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildMatrix, hasStatus, rowOf } from "../matrix";
+import { buildMatrix, cellPath, hasStatus, rowOf } from "../matrix";
 
 const advisory = {
   product_tree: {
@@ -41,10 +41,10 @@ describe("buildMatrix", () => {
 
   it("lists tree, full-name and path products, then undefined IDs", () => {
     expect(matrix.products).toEqual([
-      { id: "A1", name: "Product A 1.0" },
-      { id: "A2", name: "Example Product A 2.0" },
-      { id: "B1", name: "Product B 1.0" },
-      { id: "P1", name: "Product B 1.0 installed on Product A 1.0" },
+      { id: "A1", name: "Product A 1.0", path: "product_tree.branches.0.branches.0.branches.0" },
+      { id: "A2", name: "Example Product A 2.0", path: "product_tree.branches.0.branches.0.branches.1" },
+      { id: "B1", name: "Product B 1.0", path: "product_tree.full_product_names.0" },
+      { id: "P1", name: "Product B 1.0 installed on Product A 1.0", path: "product_tree.product_paths.0" },
       { id: "GONE", name: "GONE", undefined: true },
     ]);
   });
@@ -89,5 +89,10 @@ describe("buildMatrix", () => {
     expect(hasStatus(matrix, "A1", notListed)).toBe(true);
     expect(hasStatus(buildMatrix({ ...advisory, vulnerabilities: advisory.vulnerabilities.slice(0, 2) }), "A1", notListed))
       .toBe(false);
+  });
+
+  it("links a cell to its first status list, or to the product status", () => {
+    expect(cellPath(rowOf(matrix, "A2")[0]!, 0)).toBe("vulnerabilities.0.product_status.fixed");
+    expect(cellPath(rowOf(matrix, "B1")[1]!, 1)).toBe("vulnerabilities.1.product_status");
   });
 });

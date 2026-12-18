@@ -1,7 +1,18 @@
 <script setup lang="ts">
 import {
   computed,
+  inject,
+  ref,
+  watch,
 } from "vue";
+
+import {
+  editorStateKey,
+} from "../../core/context";
+
+import {
+  isWithin,
+} from "../../core/reveal";
 
 import {
   DispatchRenderer,
@@ -43,6 +54,23 @@ const props = defineProps<{
 const emit = defineEmits<{
   remove: [];
 }>();
+
+// The first two levels start open; a reveal request (product matrix,
+// record tree, validation error) opens every branch on its way.
+const open = ref(props.depth < 2);
+const state = inject(editorStateKey, null);
+
+if (state) {
+  watch(
+    () => state.reveal.value,
+    (request) => {
+      if (request && isWithin(request.path, props.path)) {
+        open.value = true;
+      }
+    },
+    { immediate: true },
+  );
+}
 
 const categories = computed(() => {
   const values = props.itemSchema.properties?.category?.enum;
@@ -99,9 +127,14 @@ function setChildren(
 <template>
   <details
     class="card mb-2"
-    :open="depth < 2"
+    :open="open"
+    @toggle="open = ($event.target as HTMLDetailsElement).open"
   >
-    <summary class="card-header d-flex align-items-center gap-2">
+    <!-- Marked here, not on the card: a reveal centres the branch's header. -->
+    <summary
+      class="card-header d-flex align-items-center gap-2"
+      :data-path="path"
+    >
       <span class="badge text-bg-light border">{{ label(category) || "branch" }}</span>
       <span class="fw-semibold">{{ name || "(no name)" }}</span>
       <span

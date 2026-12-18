@@ -85,6 +85,7 @@ function select(
   <div
     v-if="control.visible"
     class="mb-3"
+    :data-path="control.path"
   >
     <label
       class="form-label"

@@ -15,6 +15,7 @@ import {
 import {
   STATUS_FILTERS,
   buildMatrix,
+  cellPath,
   hasStatus,
   rowOf,
 } from "./matrix";
@@ -95,13 +96,19 @@ function cell(productId: string, vulnerability: number): MatrixCell {
 }
 
 function cellTitle(cell: MatrixCell): string {
-  if (!cell.lists.length) return "Not listed in this vulnerability";
+  const where = cell.lists.length
+    ? `${cell.lists.join(", ")}${cell.contradicting ? " (contradicting)" : ""}`
+    : "Not listed in this vulnerability";
 
-  return `${cell.lists.join(", ")}${cell.contradicting ? " (contradicting)" : ""}`;
+  return `${where}. Click to edit it in the vulnerability's product status.`;
+}
+
+function reveal(path: string): void {
+  editor.revealPath(path);
 }
 
 function showVulnerability(index: number): void {
-  editor.revealPath(`vulnerabilities.${index}`);
+  reveal(`vulnerabilities.${index}`);
 }
 </script>
 
@@ -113,8 +120,8 @@ function showVulnerability(index: number): void {
       </h2>
 
       <p class="text-secondary">
-        The product status of each vulnerability. Edit it in the vulnerability's
-        product status.
+        The product status of each vulnerability. Click a vulnerability, a product
+        or a cell to edit it in the editor.
       </p>
     </header>
 
@@ -268,7 +275,18 @@ function showVulnerability(index: number): void {
                   class="product-name fw-normal small"
                   :title="product.id"
                 >
-                  {{ product.name }}
+                  <button
+                    v-if="product.path"
+                    type="button"
+                    class="btn btn-link p-0 text-start text-reset matrix-link"
+                    title="Show where this product is defined"
+                    @click="reveal(product.path)"
+                  >
+                    {{ product.name }}
+                  </button>
+                  <template v-else>
+                    {{ product.name }}
+                  </template>
                   <span
                     v-if="product.undefined"
                     class="badge text-bg-danger ms-1"
@@ -288,7 +306,18 @@ function showVulnerability(index: number): void {
                 class="product-name fw-normal"
                 :title="product.id"
               >
-                {{ product.name }}
+                <button
+                  v-if="product.path"
+                  type="button"
+                  class="btn btn-link p-0 text-start text-reset matrix-link"
+                  title="Show where this product is defined"
+                  @click="reveal(product.path)"
+                >
+                  {{ product.name }}
+                </button>
+                <template v-else>
+                  {{ product.name }}
+                </template>
                 <span
                   v-if="product.undefined"
                   class="badge text-bg-danger ms-1"
@@ -300,18 +329,24 @@ function showVulnerability(index: number): void {
                 :key="vulnerability.index"
                 :title="cellTitle(cell(product.id, vulnerability.index))"
               >
-                <template v-if="cell(product.id, vulnerability.index).groups.length">
+                <button
+                  type="button"
+                  class="btn btn-link p-0 text-reset text-decoration-none matrix-link"
+                  @click="reveal(cellPath(cell(product.id, vulnerability.index), vulnerability.index))"
+                >
+                  <template v-if="cell(product.id, vulnerability.index).groups.length">
+                    <span
+                      v-for="group in cell(product.id, vulnerability.index).groups"
+                      :key="group"
+                      class="badge me-1"
+                      :class="cell(product.id, vulnerability.index).contradicting ? 'text-bg-danger' : TONES[group]"
+                    >{{ group }}</span>
+                  </template>
                   <span
-                    v-for="group in cell(product.id, vulnerability.index).groups"
-                    :key="group"
-                    class="badge me-1"
-                    :class="cell(product.id, vulnerability.index).contradicting ? 'text-bg-danger' : TONES[group]"
-                  >{{ group }}</span>
-                </template>
-                <span
-                  v-else
-                  class="text-secondary"
-                >—</span>
+                    v-else
+                    class="text-secondary"
+                  >—</span>
+                </button>
               </td>
             </tr>
           </tbody>
@@ -337,18 +372,24 @@ function showVulnerability(index: number): void {
                 :key="product.id"
                 :title="cellTitle(cell(product.id, vulnerability.index))"
               >
-                <template v-if="cell(product.id, vulnerability.index).groups.length">
+                <button
+                  type="button"
+                  class="btn btn-link p-0 text-reset text-decoration-none matrix-link"
+                  @click="reveal(cellPath(cell(product.id, vulnerability.index), vulnerability.index))"
+                >
+                  <template v-if="cell(product.id, vulnerability.index).groups.length">
+                    <span
+                      v-for="group in cell(product.id, vulnerability.index).groups"
+                      :key="group"
+                      class="badge me-1"
+                      :class="cell(product.id, vulnerability.index).contradicting ? 'text-bg-danger' : TONES[group]"
+                    >{{ group }}</span>
+                  </template>
                   <span
-                    v-for="group in cell(product.id, vulnerability.index).groups"
-                    :key="group"
-                    class="badge me-1"
-                    :class="cell(product.id, vulnerability.index).contradicting ? 'text-bg-danger' : TONES[group]"
-                  >{{ group }}</span>
-                </template>
-                <span
-                  v-else
-                  class="text-secondary"
-                >—</span>
+                    v-else
+                    class="text-secondary"
+                  >—</span>
+                </button>
               </td>
             </tr>
           </tbody>
@@ -384,6 +425,16 @@ function showVulnerability(index: number): void {
 }
 
 /* Product names can be long ("… as a component of …"): wrap them. */
+/* Links that read as the table's own text, underlined on hover. */
+.matrix-link {
+  font-size: inherit;
+  text-decoration: none;
+}
+
+.matrix-link:hover {
+  text-decoration: underline;
+}
+
 .product-matrix .product-name {
   min-width: 12rem;
   max-width: 28rem;

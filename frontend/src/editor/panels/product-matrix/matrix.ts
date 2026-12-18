@@ -49,6 +49,9 @@ export const STATUS_FILTERS: StatusFilter[] = [
 export interface MatrixProduct {
   id: string;
   name: string;
+  // Where the product is defined, as an editor data path
+  // ("product_tree.branches.0.branches.1"); absent when undefined.
+  path?: string;
   // Named in a status list but not defined in the product tree (6.1.1).
   undefined?: true;
 }
@@ -96,9 +99,35 @@ function vulnerabilityLabel(vulnerability: JsonObject, index: number): string {
 }
 
 
+/** The first data path defining each product ID. */
+function definitionPaths(tree: JsonObject): Map<string, string> {
+  const paths = new Map<string, string>();
+  const add = (id: unknown, path: string) => {
+    if (typeof id === "string" && id && !paths.has(id)) paths.set(id, path);
+  };
+  const walk = (branches: unknown, path: string) => {
+    list(branches).forEach((branch, index) => {
+      const here = `${path}.${index}`;
+
+      add((branch.product as JsonObject | undefined)?.product_id, here);
+      walk(branch.branches, `${here}.branches`);
+    });
+  };
+
+  walk(tree.branches, "product_tree.branches");
+  list(tree.full_product_names).forEach((product, index) =>
+    add(product.product_id, `product_tree.full_product_names.${index}`));
+  list(tree.product_paths).forEach((path, index) =>
+    add((path.full_product_name as JsonObject | undefined)?.product_id, `product_tree.product_paths.${index}`));
+
+  return paths;
+}
+
+
 function definedProducts(advisory: JsonObject): MatrixProduct[] {
   const tree = (advisory.product_tree ?? {}) as JsonObject;
-  const products = productEntries(advisory).map((entry) => ({
+  const paths = definitionPaths(tree);
+  const products: MatrixProduct[] = productEntries(advisory).map((entry) => ({
     id: entry.id,
     name: entry.name
       || [entry.vendor, entry.product, entry.version].filter(Boolean).join(" ")
@@ -111,6 +140,12 @@ function definedProducts(advisory: JsonObject): MatrixProduct[] {
     if (text(product.product_id)) {
       products.push({ id: text(product.product_id), name: text(product.name) || text(product.product_id) });
     }
+  }
+
+  for (const product of products) {
+    const path = paths.get(product.id);
+
+    if (path) product.path = path;
   }
 
   // A product defined twice (6.1.2) is shown once.
@@ -173,6 +208,17 @@ export function buildMatrix(advisory: JsonObject): Matrix {
     })),
     cells,
   };
+}
+
+
+/**
+ * Where a cell is edited: the first status list of the vulnerability
+ * naming the product, or its product status when none does.
+ */
+export function cellPath(cell: MatrixCell, vulnerability: number): string {
+  const base = `vulnerabilities.${vulnerability}.product_status`;
+
+  return cell.lists[0] ? `${base}.${cell.lists[0]}` : base;
 }
 
 
