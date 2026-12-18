@@ -107,7 +107,8 @@ go next.
 
 `lifecycleTransitions` is a property, not a method. It decides which
 draft/publish buttons the header shows; each one saves with `isDraft` set
-to its `targetIsDraft`.
+to its `targetIsDraft`. A profile's own steps (Reject, CSAF's Release…)
+are added after them and leave `isDraft` as it is.
 
 | Value | Buttons |
 | --- | --- |

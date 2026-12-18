@@ -236,24 +236,21 @@ export function useEditorExtensions(
     );
 
   const visibleLifecycleTransitions =
-    computed(() => {
-      // An unknown profile is reported through the error event, not
-      // thrown here: it just brings no steps of its own.
-      const profile = state.profiles.value.has(state.profile.value ?? DEFAULT_PROFILE_ID)
-        ? activeProfile.value
-        : undefined;
-
-      return resolveLifecycleTransitions(
+    computed(() =>
+      resolveLifecycleTransitions(
         repository.value?.lifecycleTransitions,
-        profile?.lifecycleTransitions,
-        profile?.replacesDefaultTransitions,
+        // An unknown profile is reported through the error event, not
+        // thrown here: it just brings no steps of its own.
+        state.profiles.value.has(state.profile.value ?? DEFAULT_PROFILE_ID)
+          ? activeProfile.value.lifecycleTransitions
+          : [],
       ).filter(
         (transition) =>
           transition.isVisible?.(
             context.value,
           ) ?? true,
-      );
-    });
+      ),
+    );
 
   async function runAction(
     actionId: string,

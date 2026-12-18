@@ -101,26 +101,33 @@ describe("releaseCsaf", () => {
 
 describe("CSAF lifecycle", () => {
   const ids = (record: unknown, isDraft: boolean) => resolveLifecycleTransitions(
-    undefined, csaf21Profile.lifecycleTransitions, csaf21Profile.replacesDefaultTransitions,
+    undefined, csaf21Profile.lifecycleTransitions,
   ).filter((t) => t.isVisible?.({ identifier: "1", profile: "csaf-2.1", record: record as never, isDraft }) ?? true)
     .map((t) => t.id);
 
   const released = releaseCsaf(draft(), { kind: "initial", status: "final", summary: "x" }, NOW);
 
-  it("replaces Publish/Revert with CSAF's own steps", () => {
-    expect(ids(draft(), true)).toEqual(["csaf-share-draft", "csaf-release"]);
-    expect(ids(draft(), false)).toEqual(["csaf-make-private", "csaf-release"]);
-    expect(ids(released, false)).toEqual(["csaf-make-private", "csaf-update"]);
-    expect(ids(released, true)).toEqual(["csaf-share", "csaf-update"]);
+  it("adds Release or Update to Publish/Revert, whatever the Vulniverse draft state", () => {
+    expect(ids(draft(), true)).toEqual(["publish", "csaf-release"]);
+    expect(ids(draft(), false)).toEqual(["unpublish", "csaf-release"]);
+    expect(ids(released, false)).toEqual(["unpublish", "csaf-update"]);
+    expect(ids(released, true)).toEqual(["publish", "csaf-update"]);
   });
 
-  it("warns before saving changes to a shared, released advisory only", () => {
+  it("validates a release and leaves the Vulniverse draft state alone", () => {
+    for (const transition of csaf21Profile.lifecycleTransitions ?? []) {
+      expect(transition.validate).toBe(true);
+      expect(transition.targetIsDraft).toBeUndefined();
+    }
+  });
+
+  it("warns before saving changes to a released advisory only, draft in Vulniverse or not", () => {
     const warn = (record: unknown, isDraft: boolean) => csaf21Profile.saveWarning?.({
       identifier: "1", profile: "csaf-2.1", record: record as never, isDraft,
     });
 
     expect(warn(released, false)).toMatch(/released/);
-    expect(warn(released, true)).toBeNull();
+    expect(warn(released, true)).toMatch(/released/);
     expect(warn(draft(), false)).toBeNull();
   });
 });

@@ -352,6 +352,42 @@ export function useEditorController(
    * transition's apply() (if any), with its target draft state. The
    * editor's document stays untouched until the save succeeds.
    */
+  // A step's document must pass full validation even while the record
+  // stays a draft (LifecycleTransition.validate); warnings don't count.
+  async function passesValidation(
+    document: EditorDocument,
+  ): Promise<boolean> {
+    if (!repository.value) {
+      return false;
+    }
+
+    state.saving.value = true;
+    state.saveError.value = null;
+
+    try {
+      const result = await repository.value.validateRecord(
+        plainCopy(document),
+        state.profile.value ?? DEFAULT_PROFILE_ID,
+      );
+
+      state.validationErrors.value = result.errors;
+
+      return !result.errors.some((error) => error.severity !== "warning");
+    } catch (error) {
+      const normalized = normalizeError(
+        error,
+        "Unable to validate the record.",
+      );
+
+      state.saveError.value = normalized;
+      options.onError(normalized);
+
+      return false;
+    } finally {
+      state.saving.value = false;
+    }
+  }
+
   async function runTransition(
     transition: LifecycleTransition,
     input?: unknown,
@@ -366,7 +402,11 @@ export function useEditorController(
       new Date().toISOString(),
     );
 
-    await save(transition.targetIsDraft, {
+    if (transition.validate && !(await passesValidation(document ?? state.record.value))) {
+      return;
+    }
+
+    await save(transition.targetIsDraft ?? state.isDraft.value, {
       document,
       notice: transition.notice,
     });

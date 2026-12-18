@@ -587,16 +587,30 @@ export interface EditorContext {
 }
 
 /**
- * One lifecycle step: a header button that saves the record with
- * isDraft set to targetIsDraft. A step may first ask for input (dialog)
- * and change the document (apply); the changed document only replaces
- * the editor's one once the save succeeded, so a step rejected by
- * validation leaves the editor as it was.
+ * One lifecycle step: a header button that saves the record. A step may
+ * first ask for input (dialog) and change the document (apply); the
+ * changed document only replaces the editor's one once the save
+ * succeeded, so a step rejected by validation leaves the editor as it
+ * was.
  */
 export interface LifecycleTransition {
   id: string;
   label: string;
-  targetIsDraft: boolean;
+
+  /**
+   * The isDraft to save with (Vulniverse's own draft/published state,
+   * e.g. Publish and Revert to draft). Left out, the step keeps the
+   * record's current one: a profile's steps (Reject, CSAF's Release)
+   * change the document, not where it stands in Vulniverse.
+   */
+  targetIsDraft?: boolean;
+
+  /**
+   * Validate the document apply() produces before saving it, even when
+   * it stays a draft (whose saves are not validated otherwise); errors
+   * stop the step, warnings don't.
+   */
+  validate?: boolean;
 
   /**
    * Hide the button entirely for the current context. Defaults to

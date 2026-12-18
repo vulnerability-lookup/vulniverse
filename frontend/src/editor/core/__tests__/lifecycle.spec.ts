@@ -2,7 +2,9 @@ import { ref } from "vue";
 import { describe, expect, it } from "vitest";
 
 import { RecordValidationError } from "../../contracts";
-import type { EditorDocument, EditorRepository, LifecycleTransition, LoadedRecord } from "../../contracts";
+import type {
+  EditorDocument, EditorRepository, LifecycleTransition, LoadedRecord, ValidationError,
+} from "../../contracts";
 import { rejectCveTransition } from "../../profiles/cve-common";
 import { useEditorController } from "../controller";
 import { DEFAULT_LIFECYCLE_TRANSITIONS, resolveLifecycleTransitions } from "../lifecycle";
@@ -61,9 +63,10 @@ describe("rejectCveTransition", () => {
 });
 
 describe("runTransition", () => {
-  function setup(updateRecord: EditorRepository["updateRecord"]) {
+  function setup(updateRecord: EditorRepository["updateRecord"], validationErrors: ValidationError[] = []) {
     const state = useEditorState();
-    const repository = { updateRecord } as unknown as EditorRepository;
+    const validateRecord = async () => ({ valid: validationErrors.length === 0, profile: "cve-5.2.0", errors: validationErrors });
+    const repository = { updateRecord, validateRecord } as unknown as EditorRepository;
     const controller = useEditorController({
       state,
       repository: ref(repository),
@@ -94,6 +97,42 @@ describe("runTransition", () => {
     expect(sent).toMatchObject({ title: "draft", note: "first release" });
     expect(state.record.value).toMatchObject({ note: "first release" });
     expect(state.isDraft.value).toBe(false);
+  });
+
+  it("keeps the record's draft state when the step doesn't set one", async () => {
+    let sentIsDraft: boolean | undefined;
+    const { state, controller } = setup(async (identifier, record, profile, isDraft): Promise<LoadedRecord> => {
+      sentIsDraft = isDraft;
+      return { identifier, record, profile, isDraft };
+    });
+
+    await controller.runTransition({ ...step, targetIsDraft: undefined }, "first release");
+
+    expect(sentIsDraft).toBe(true);
+    expect(state.isDraft.value).toBe(true);
+    expect(state.record.value).toMatchObject({ note: "first release" });
+  });
+
+  it("validates first when the step asks for it: errors stop it, warnings don't", async () => {
+    const error = { path: ["title"], schemaPath: [], message: "bad" };
+    const warning = { ...error, severity: "warning" as const };
+    let saves = 0;
+    const save = async (identifier: string, record: EditorDocument, profile: string, isDraft: boolean) => {
+      saves += 1;
+      return { identifier, record, profile, isDraft };
+    };
+    const validating = { ...step, targetIsDraft: undefined, validate: true };
+
+    const failing = setup(save, [error]);
+    await failing.controller.runTransition(validating, "first release");
+    expect(saves).toBe(0);
+    expect(failing.state.record.value).toEqual({ title: "draft" });
+    expect(failing.state.validationErrors.value).toEqual([error]);
+
+    const warned = setup(save, [warning]);
+    await warned.controller.runTransition(validating, "first release");
+    expect(saves).toBe(1);
+    expect(warned.state.record.value).toMatchObject({ note: "first release" });
   });
 
   it("leaves the editor's document untouched when validation rejects the save", async () => {

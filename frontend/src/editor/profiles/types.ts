@@ -64,12 +64,6 @@ export interface EditorProfileDefinition {
   lifecycleTransitions?: LifecycleTransition[];
 
   /**
-   * The profile's steps replace the default Publish/Revert pair, for a
-   * format whose own steps decide when a record is shared (CSAF).
-   */
-  replacesDefaultTransitions?: boolean;
-
-  /**
    * A warning shown before a plain Save of changed content, or null.
    * CSAF: a released version must not change; changes go through a
    * new version.

@@ -51,41 +51,16 @@ const CSAF_SCHEMA_URL =
 
 
 /*
- * CSAF's own steps replace Publish/Revert: a document is shared in
- * Vulniverse as a draft or by releasing a version (csaf-release.ts).
- * "Make private" only changes who can see it in Vulniverse. It comes
- * right after the Share steps, so the visibility toggle keeps its place
- * in the header and the release step always follows it.
+ * CSAF's own steps: releasing a version (csaf-release.ts). They change
+ * the document only; who sees it in Vulniverse stays with Publish and
+ * Revert to draft. A released document must pass the mandatory tests,
+ * so they validate it even while it is a draft in Vulniverse.
  */
 const CSAF_TRANSITIONS: LifecycleTransition[] = [
   {
-    id: "csaf-share-draft",
-    label: "Share draft",
-    targetIsDraft: false,
-    tone: "success",
-    notice: "Draft shared.",
-    isVisible: (context) => context.isDraft && !isReleased(context.record),
-  },
-  {
-    id: "csaf-share",
-    label: "Share",
-    targetIsDraft: false,
-    tone: "success",
-    notice: "Advisory shared.",
-    isVisible: (context) => context.isDraft && isReleased(context.record),
-  },
-  {
-    id: "csaf-make-private",
-    label: "Make private",
-    targetIsDraft: true,
-    tone: "warning",
-    notice: "Advisory made private.",
-    isVisible: (context) => !context.isDraft,
-  },
-  {
     id: "csaf-release",
     label: "Release…",
-    targetIsDraft: false,
+    validate: true,
     tone: "success",
     notice: "Advisory released.",
     isVisible: (context) => !isReleased(context.record),
@@ -95,7 +70,7 @@ const CSAF_TRANSITIONS: LifecycleTransition[] = [
   {
     id: "csaf-update",
     label: "Update…",
-    targetIsDraft: false,
+    validate: true,
     tone: "success",
     notice: "New version released.",
     isVisible: (context) => isReleased(context.record),
@@ -170,12 +145,10 @@ export const csaf21Profile:
 
   lifecycleTransitions: CSAF_TRANSITIONS,
 
-  replacesDefaultTransitions: true,
-
   // A released version must not change (spec 3.1.19, rule 2); Save is
   // still allowed, e.g. for a typo, after this warning.
   saveWarning: (context) => (
-    !context.isDraft && isReleased(context.record)
+    isReleased(context.record)
       ? "This advisory is released. The CSAF rules say a released version "
         + "must not change: changes go into a new version with Update…."
       : null
