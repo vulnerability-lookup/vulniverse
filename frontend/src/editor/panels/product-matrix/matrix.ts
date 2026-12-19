@@ -36,6 +36,17 @@ const GROUPS: [string, StatusGroup][] = [
 // product a vulnerability doesn't list at all.
 export type StatusFilter = StatusGroup | "Not listed";
 
+// Signal colours as in the preview (common/tones.ts): affected red,
+// fixed and not affected green, the rest neutral.
+export const STATUS_TONES: Record<StatusGroup, string> = {
+  "Affected": "bg-danger-subtle text-danger-emphasis border border-danger-subtle",
+  "Fixed": "bg-success-subtle text-success-emphasis border border-success-subtle",
+  "Not affected": "bg-success-subtle text-success-emphasis border border-success-subtle",
+  "Investigating": "bg-body-tertiary text-body border",
+  "Recommended": "bg-body-tertiary text-body border",
+  "Unknown": "bg-body-tertiary text-body border",
+};
+
 export const STATUS_FILTERS: StatusFilter[] = [
   "Affected",
   "Fixed",
@@ -124,7 +135,8 @@ function definitionPaths(tree: JsonObject): Map<string, string> {
 }
 
 
-function definedProducts(advisory: JsonObject): MatrixProduct[] {
+/** Every product the tree defines, with a readable name and its definition path. */
+export function definedProducts(advisory: JsonObject): MatrixProduct[] {
   const tree = (advisory.product_tree ?? {}) as JsonObject;
   const paths = definitionPaths(tree);
   const products: MatrixProduct[] = productEntries(advisory).map((entry) => ({

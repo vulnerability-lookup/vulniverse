@@ -16,6 +16,7 @@ import {
 
 import {
   STATUS_FILTERS,
+  STATUS_TONES,
   buildMatrix,
   cellPath,
   recommendedHint,
@@ -31,7 +32,6 @@ import type {
   MatrixCell,
   MatrixProduct,
   StatusFilter,
-  StatusGroup,
 } from "./matrix";
 
 const props = defineProps<{
@@ -87,16 +87,7 @@ const products = computed<MatrixProduct[]>(() => {
 const productsAsRows = computed(() =>
   swapped.value ?? matrix.value.products.length >= matrix.value.vulnerabilities.length);
 
-// Signal colours as in the preview (common/tones.ts): affected red,
-// fixed and not affected green, the rest neutral.
-const TONES: Record<StatusGroup, string> = {
-  "Affected": "bg-danger-subtle text-danger-emphasis border border-danger-subtle",
-  "Fixed": "bg-success-subtle text-success-emphasis border border-success-subtle",
-  "Not affected": "bg-success-subtle text-success-emphasis border border-success-subtle",
-  "Investigating": "bg-body-tertiary text-body border",
-  "Recommended": "bg-body-tertiary text-body border",
-  "Unknown": "bg-body-tertiary text-body border",
-};
+const TONES = STATUS_TONES;
 
 function cell(productId: string, vulnerability: number): MatrixCell {
   return rowOf(matrix.value, productId)[vulnerability]!;
@@ -618,57 +609,3 @@ function showVulnerability(index: number): void {
     </div>
   </section>
 </template>
-
-<style scoped>
-/* Header row and first column stay in view while scrolling. */
-.product-matrix {
-  max-height: 70vh;
-}
-
-.product-matrix thead th {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  background: var(--bs-body-bg);
-}
-
-.product-matrix tbody th,
-.product-matrix thead th:first-child {
-  position: sticky;
-  left: 0;
-  z-index: 1;
-  background: var(--bs-body-bg);
-}
-
-.product-matrix thead th:first-child {
-  z-index: 3;
-}
-
-/* Product names can be long ("… as a component of …"): wrap them. */
-/* The cell menu floats over the page, outside the table's scrolling box. */
-.matrix-menu {
-  position: fixed;
-  z-index: 1060;
-  min-width: 14rem;
-}
-
-.matrix-check {
-  display: inline-block;
-  width: 1em;
-}
-
-/* Links that read as the table's own text, underlined on hover. */
-.matrix-link {
-  font-size: inherit;
-  text-decoration: none;
-}
-
-.matrix-link:hover {
-  text-decoration: underline;
-}
-
-.product-matrix .product-name {
-  min-width: 12rem;
-  max-width: 28rem;
-}
-</style>
