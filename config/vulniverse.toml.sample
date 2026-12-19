@@ -85,7 +85,12 @@ enabled = true
 [panels.product-matrix]
 enabled = true
 # On CSAF advisories: which product has which status in which
-# vulnerability, as a table. Read-only; runs in the browser.
+# vulnerability, as a table; its cells set the status. Runs in the browser.
+
+[panels.products]
+enabled = true
+# On CSAF advisories: build and edit the product tree (products,
+# combined products, groups) with an overview. Runs in the browser.
 
 [actions]
 # Which header-button actions the standalone app shows, keyed by

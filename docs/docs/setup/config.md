@@ -162,6 +162,9 @@ enabled = true
 [panels.product-matrix]
 enabled = true
 
+[panels.products]
+enabled = true
+
 [panels.ml-gateway]
 enabled = true
 api_url = "http://ml-gateway:8000"

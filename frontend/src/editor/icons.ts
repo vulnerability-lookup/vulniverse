@@ -30,6 +30,16 @@ export const ICONS = {
   records: "M7 13.5H3.5v-12H9l3 3v2.5M9 1.5v3h3M5.5 6h3M5.5 8.5h1.5M10.5 13a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM12.3 12.3l2.2 2.2",
   // A table with a header row and first column: the product matrix.
   matrix: "M2.5 2.5h11v11h-11ZM2.5 6h11M6 2.5v11M2.5 9.75h11M9.75 2.5v11",
+  // A box over two boxes: the product structure.
+  structure: "M6 1.5h4v3H6ZM2 11.5h4v3H2ZM10 11.5h4v3h-4ZM8 4.5V8M4 11.5V8h8v3.5",
+  // A box (a cube): a product, in the Products panel.
+  product: "M8 1.5l6 3v7l-6 3-6-3v-7l6-3ZM2 4.5l6 3 6-3M8 7.5v7",
+  // A small box on a platform: a combined product (one installed on another).
+  combined: "M5.5 1.5h5v5h-5ZM2 9.5h12v4H2ZM8 6.5v3",
+  // A folder: a branch that only sorts products (vendor, product name …).
+  folder: "M1.5 3.5h4.5L7.5 5h7v8h-13Z",
+  // A tag: a product group.
+  group: "M2 2h5.5l6.5 6.5-5.5 5.5L2 7.5ZM5.5 5.5h.01",
   // A window: for a host panel without an icon of its own.
   panel: "M2.5 2.5h11v11h-11ZM2.5 6h11",
   // Chevron pointing left: collapse the sidebar (turned for expand).

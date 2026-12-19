@@ -35,6 +35,10 @@ import {
   productMatrixPanel,
 } from "./product-matrix";
 
+import {
+  productsPanel,
+} from "./products";
+
 export const BUILTIN_PANELS:
   EditorPanel[] = [
     templatesPanel,
@@ -45,6 +49,7 @@ export const BUILTIN_PANELS:
     patch2vulnPanel,
     vulnerabilityRecordsPanel,
     productMatrixPanel,
+    productsPanel,
     mlGatewayPanel,
   ];
 
@@ -73,5 +78,6 @@ export {
 export {
   vulnerabilityRecordsPanel,
   productMatrixPanel,
+  productsPanel,
   mlGatewayPanel,
 };
